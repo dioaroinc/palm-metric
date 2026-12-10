@@ -971,7 +971,7 @@ function renderReport(data) {
   $('#report').innerHTML = `
   ${S.shared ? `<div class="band" style="padding-bottom:0"><p class="shared-note">친구가 공유한 손금 리포트예요. 아래 ‘새로 시작’으로 내 손도 측정해 보세요.</p></div>` : ''}
   <div class="band rep-head">
-    <div class="meta"><span>리포트 <b>No. ${reportNo(data)}</b></span><span>측정일 <b>${esc(data.d)}</b></span><span>측정 손 <b>${data.h === 'R' ? '오른손' : '왼손'}</b> (주로 쓰는 손)</span><span>사용자 수정 <b>${data.ed}개 선</b></span></div>
+    <div class="meta"><span>리포트 <b>No. ${reportNo(data)}</b></span><span>측정일 <b>${esc(data.d)}</b></span><span>측정 손 <b>${data.h === 'R' ? '오른손' : '왼손'}</b> (주로 쓰는 손 · 지금의 나)</span><span>사용자 수정 <b>${data.ed}개 선</b></span></div>
     <h1 class="headline">${head.map(t => `<span>${esc(t)}</span>`).join(' · ')}</h1>
     <p class="rep-sum">${shape.name} 손(${shape.desc}, 손바닥 길이 ${data.g.r.toFixed(2)}W)에 선 ${lineCount}개를 측정했고, 해석 규칙 ${RULES.length}개 중 ${E.hits.length}개가 일치했습니다.</p>
   </div>
@@ -993,7 +993,7 @@ function renderReport(data) {
   </div>
   <div class="band"><div class="area-list">${areaHTML}</div></div>
   <div class="band"><section class="story"><h2>종합 해석</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>
-  <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
+  <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 성별에 따라 손을 고르는 전통 방식(남좌여우) 대신, 주로 쓰는 손을 지금의 모습으로 보는 현대 수상학의 기준을 따릅니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
   const cr = $('#candor');

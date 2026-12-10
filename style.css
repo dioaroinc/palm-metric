@@ -60,6 +60,7 @@ button{font:inherit;color:inherit}
 .hero-text{display:flex;flex-direction:column;gap:20px;align-items:flex-start}
 .lead{font-size:17px;color:var(--mute);max-width:34em}
 .field{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.field-note{flex-basis:100%;margin:0;font-size:13px;line-height:1.5;color:var(--mute)}
 .lbl{font-size:14px;color:var(--mute)}
 .cta{display:flex;gap:10px;flex-wrap:wrap}
 .hero-fig{margin:0;background:var(--plane);border-radius:16px;aspect-ratio:9/10;position:relative;overflow:hidden}
