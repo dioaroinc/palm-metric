@@ -26,6 +26,14 @@ const TPL = {
   sun:[[0.72,0.62],[0.715,0.45],[0.70,0.27]]
 };
 const CLAR = {deep:'진함', mid:'보통', faint:'흐림'};
+// where each line normally runs: short version for the mobile bar, long version for the settings panel
+const WHERE = {
+  heart:['새끼 쪽 손날 → 검지·중지 아래, 맨 위 가로 주름', '새끼손가락 아래 손날에서 시작해 검지나 중지 아래로 가는, 손가락 바로 밑의 첫 번째 가로 주름이에요.'],
+  head:['엄지·검지 사이 → 손바닥 가운데로 비스듬히', '엄지와 검지 사이에서 시작해 손바닥을 비스듬히 가로지르는 가운데 가로 주름이에요. 감정선보다 아래에 있어요.'],
+  life:['엄지·검지 사이 → 엄지 두덩을 감싸며 손목으로', '두뇌선 시작점 근처(엄지와 검지 사이)에서 시작해, 엄지 아래 두툼한 부분을 둥글게 감싸며 손목 쪽으로 내려가요.'],
+  fate:['손목 가운데 → 중지 쪽 세로 주름 · 없으면 삭제', '손목 가운데쯤에서 중지 쪽으로 올라가는 세로 주름이에요. 없거나 흐린 사람이 많으니 안 보이면 지워도 돼요.'],
+  sun:['약지 아래 짧은 세로 주름 · 없으면 삭제', '약지 아래로 올라가는 짧은 세로 주름이에요. 없는 사람이 많아요.']
+};
 const SHAPES = {
   earth:{name:'흙형', desc:'네모난 손바닥 · 짧은 손가락'},
   air:{name:'공기형', desc:'네모난 손바닥 · 긴 손가락'},
@@ -621,7 +629,10 @@ function fitCanvas() {
   wrap.style.width = bw + 'px'; wrap.style.margin = mob ? '0' : '0 auto';
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(bw * dpr); cv.height = Math.round(bh * dpr); cv.style.height = bh + 'px';
-  view = {s:w, iw:w, ih:w * ar, w:bw, h:bh, dpr, z:1, tx:0, ty:0}; clampPan(); updZoomBtn();
+  view = {s:w, iw:w, ih:w * ar, w:bw, h:bh, dpr, z:1, z0:1, tx:0, ty:0};
+  // start filled to the stage (no empty bars), centred on the palm; pinch out to see the whole photo
+  if (mob) { view.z0 = Math.max(bw / w, bh / (w * ar)); zoomHome(); } else clampPan();
+  updZoomBtn();
   draw();
 }
 const toScr = p => [p[0] * view.s * view.z + view.tx, p[1] * view.s * view.z + view.ty];
@@ -632,14 +643,25 @@ function clampPan() {
   view.tx = sw <= view.w ? (view.w - sw) / 2 : clamp(view.tx, view.w - sw, 0);
   view.ty = sh <= view.h ? (view.h - sh) / 2 : clamp(view.ty, view.h - sh, 0);
 }
+function zoomHome() {
+  view.z = view.z0; const c = S.frame ? fromUV(S.frame, [0.5, 0.5]) : [0.5, view.ih / view.iw / 2];
+  if (S.frame) { // keep the whole palm frame (with some margin) on screen
+    const q = [[-0.1, -0.15], [1.1, -0.15], [1.1, 1.08], [-0.1, 1.08]].map(u => fromUV(S.frame, u));
+    const xs = q.map(p => p[0]), ys = q.map(p => p[1]), fw = (Math.max(...xs) - Math.min(...xs)) * view.s, fh = (Math.max(...ys) - Math.min(...ys)) * view.s;
+    view.z = clamp(Math.min(view.z0, view.w / fw, view.h / fh), 1, view.z0);
+  }
+  view.tx = view.w / 2 - c[0] * view.s * view.z; view.ty = view.h / 2 - c[1] * view.s * view.z; clampPan();
+}
+const zMax = () => Math.max(5, view.z0 * 4);
+const canPan = () => view.iw * view.z > view.w + 1 || view.ih * view.z > view.h + 1;
 function setZoom(z, cx, cy) {
-  z = clamp(z, 1, 5); const k = z / view.z;
+  z = clamp(z, 1, zMax()); const k = z / view.z;
   view.tx = cx - (cx - view.tx) * k; view.ty = cy - (cy - view.ty) * k; view.z = z; clampPan();
   updZoomBtn();
 }
 function panBy(dx, dy) { view.tx += dx; view.ty += dy; clampPan(); }
 const clampN = n => [clamp(n[0], 0, 1), clamp(n[1], 0, view.ih / view.iw)];
-function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = view.z <= 1.01; b.textContent = `${view.z.toFixed(1)}×`; } }
+function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = Math.abs(view.z / view.z0 - 1) < 0.02; b.textContent = `${(view.z / view.z0).toFixed(1)}×`; } }
 function drawFrameMode(g, hl) {
   const f = S.frame, P = q => toScr(fromUV(f, q)), c = [P([0, 0]), P([1, 0]), P([1, 1]), P([0, 1])];
   g.save();
@@ -669,6 +691,19 @@ function drawScene(g, hl) {
     }
     g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '500 11px "IBM Plex Sans KR",sans-serif';
     const a = P([0, -0.04]), b = P([1, -0.04]); g.textAlign = 'center'; g.fillText('W = 1.00', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+    g.restore();
+  }
+  if (S.sel && TPL[S.sel] && S.frame && S.mode === 'edit') {
+    const f = S.frame, P = q => toScr(fromUV(f, q)), band = spline(TPL[S.sel].map(P), 12);
+    const pw = dist(P([0, 0]), P([1, 0]));
+    g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
+    g.strokeStyle = LT[S.sel].color; g.globalAlpha = 0.22; g.lineWidth = Math.max(14, pw * 0.11);
+    g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
+    g.globalAlpha = 0.9; g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.setLineDash([6, 6]);
+    g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
+    const mid = band[Math.floor(band.length / 2)], fs = Math.max(11, Math.round(view.w / 38)); g.font = `600 ${fs}px "IBM Plex Sans KR",sans-serif`;
+    const txt = '보통 위치', tw = g.measureText(txt).width, lx = clamp(mid[0] - tw / 2, 4, view.w - tw - 8), ly = clamp(mid[1] + pw * 0.06 + fs + 4, fs + 4, view.h - 6);
+    g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.roundRect(lx - 5, ly - fs - 2, tw + 10, fs + 7, 5); g.fill(); g.fillStyle = '#111'; g.fillText(txt, lx, ly);
     g.restore();
   }
   for (const t of ORDER) {
@@ -718,9 +753,9 @@ cv.addEventListener('pointerdown', e => {
     const fp = framePts(S.frame).map(toScr); let hit = -1, bd = 34;
     fp.forEach((q, i) => { const d = dist(q, p); if (d < bd) { bd = d; hit = i; } });
     if (hit < 0) { const q = toUV(S.frame, toNorm(p)); if (q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1) hit = 3; }
-    if (hit === 3 && view.z > 1.01) hit = -1;
+    if (hit === 3 && canPan()) hit = -1;
     if (hit >= 0) { drag = {frame:hit, start:p, pts:framePts(S.frame)}; draw(hit < 3 ? p : null); }
-    else if (view.z > 1.01) pan = {last:p, moved:false};
+    else if (canPan()) pan = {last:p, moved:false};
     return;
   }
   const order = S.sel ? [S.sel, ...ORDER.filter(t => t !== S.sel)] : ORDER;
@@ -736,11 +771,11 @@ cv.addEventListener('pointermove', e => {
   if (pinch) {
     if (ptrs.size < 2) return;
     const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    const z = clamp(pinch.z0 * dist(a, b) / pinch.d0, 1, 5), px = (pinch.m0[0] - pinch.tx0) / pinch.z0, py = (pinch.m0[1] - pinch.ty0) / pinch.z0;
+    const z = clamp(pinch.z0 * dist(a, b) / pinch.d0, 1, zMax()), px = (pinch.m0[0] - pinch.tx0) / pinch.z0, py = (pinch.m0[1] - pinch.ty0) / pinch.z0;
     view.z = z; view.tx = m[0] - px * z; view.ty = m[1] - py * z; clampPan();
     updZoomBtn(); draw(); return;
   }
-  if (pan) { if (dist(p, pan.start || pan.last) > 6) pan.moved = true; if (view.z > 1.01) { panBy(p[0] - pan.last[0], p[1] - pan.last[1]); draw(); } pan.last = p; return; }
+  if (pan) { if (dist(p, pan.start || pan.last) > 6) pan.moved = true; if (canPan()) { panBy(p[0] - pan.last[0], p[1] - pan.last[1]); draw(); } pan.last = p; return; }
   if (stroke) { stroke.push(p); draw(); return; }
   if (!drag) return;
   if (drag.frame != null) {
@@ -769,8 +804,8 @@ const endPtr = e => {
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
 cv.addEventListener('wheel', e => { if (!S.photo) return; e.preventDefault(); const p = evPt(e); setZoom(view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p[0], p[1]); draw(); }, {passive:false});
 $('#stage').addEventListener('gesturestart', e => e.preventDefault());
-cv.addEventListener('dblclick', e => { const p = evPt(e); setZoom(view.z > 1.01 ? 1 : 2.5, p[0], p[1]); draw(); });
-$('#b-zoom').onclick = () => { setZoom(1, 0, 0); draw(); };
+cv.addEventListener('dblclick', e => { const p = evPt(e); if (view.z > view.z0 * 1.02) zoomHome(); else setZoom(view.z0 * 2.5, p[0], p[1]); updZoomBtn(); draw(); });
+$('#b-zoom').onclick = () => { zoomHome(); updZoomBtn(); draw(); };
 
 function lineMetrics(t) {
   if (!S.lines[t] || !S.frame) return null;
@@ -809,13 +844,14 @@ function renderSelbar() {
   if (S.mode === 'draw') { el.innerHTML = `<span class="sum"><b>${LT[S.drawType].name} 그리는 중</b>사진 위에 손가락으로 그어 주세요</span>`; return; }
   if (!t || !S.lines[t]) { el.innerHTML = '<span class="sum"><b>선을 골라 주세요</b>위 목록이나 사진 위의 선을 누르세요</span>'; return; }
   const L = S.lines[t], m = lineMetrics(t);
-  el.innerHTML = `<span class="sum"><b style="color:${LT[t].color}">${LT[t].name}</b>길이 ${m.len.toFixed(2)}W · ${CLAR[L.clarity]} · 끊김 ${L.breaks}${L.fork ? ' · 갈래' : ''}</span><button type="button" class="btn" data-redraw="${t}">다시 그리기</button><button type="button" class="btn" data-sheet="line">설정</button>`;
+  el.innerHTML = `<span class="sum"><b style="color:${LT[t].color}">${LT[t].name} <small>길이 ${m.len.toFixed(2)}W · ${CLAR[L.clarity]}</small></b>${WHERE[t][0]}</span><button type="button" class="btn" data-redraw="${t}">다시 그리기</button><button type="button" class="btn" data-sheet="line">설정</button>`;
 }
 function renderInsp() {
   const t = S.sel, box = $('#insp');
   if (!t || !S.lines[t]) { box.innerHTML = '<p class="na">사진 위의 선이나 위 목록에서 선을 고르면 측정값과 설정이 나와요.</p>'; return; }
   const L = S.lines[t], m = lineMetrics(t);
   box.innerHTML = `<h3><i style="background:${LT[t].color}"></i>${LT[t].name}</h3>
+  <p class="where"><b>보통 위치</b>${WHERE[t][1]} 사진 위의 옅은 띠가 이 선이 보통 지나가는 자리예요.</p>
   <div class="kv"><div><small>길이</small><b>${m.len.toFixed(2)}W</b></div><div><small>${t === 'life' ? '반경' : t === 'head' ? '기울기' : '곡률'}</small><b>${t === 'life' ? m.maxU.toFixed(2) + 'W' : t === 'head' ? m.angle.toFixed(0) + '°' : m.curv.toFixed(2)}</b></div><div><small>자동 선명도</small><b>${L.strength != null ? L.strength.toFixed(2) : '–'}</b></div></div>
   <div class="row"><span class="lbl">선명도</span><div class="seg sm" role="radiogroup" aria-label="선명도">${Object.entries(CLAR).map(([k, v]) => `<button type="button" role="radio" data-clar="${k}" aria-checked="${L.clarity === k}">${v}</button>`).join('')}</div></div>
   <div class="row"><span class="lbl">끊긴 곳</span><span class="stepper"><button type="button" data-brk="-1" aria-label="끊김 줄이기">−</button><output>${L.breaks}</output><button type="button" data-brk="1" aria-label="끊김 늘리기">+</button></span></div>
@@ -854,7 +890,7 @@ function snapshotImage() {
   const full = Math.min(1200, S.photo.width), fh = S.photo.height * full / S.photo.width, c0 = document.createElement('canvas');
   c0.width = full; c0.height = Math.round(fh);
   const g0 = c0.getContext('2d'), keep = {...view}, ks = S.sel, kg = S.grid;
-  view = {s:full, iw:full, ih:c0.height, w:full, h:c0.height, dpr:1, z:1, tx:0, ty:0}; S.sel = null; S.grid = false;
+  view = {s:full, iw:full, ih:c0.height, w:full, h:c0.height, dpr:1, z:1, z0:1, tx:0, ty:0}; S.sel = null; S.grid = false;
   drawScene(g0); view = keep; S.sel = ks; S.grid = kg;
   // crop around the palm and the drawn lines
   const pts = [];

@@ -102,6 +102,8 @@ button{font:inherit;color:inherit}
 .insp:empty{display:none}
 .insp h3{display:flex;align-items:center;gap:8px}
 .insp h3 i{width:12px;height:12px;border-radius:50%}
+.insp .where{margin:6px 0 12px;font-size:14px;line-height:1.55;color:var(--mute)}
+.insp .where b{display:block;color:var(--ink);font-size:13px;font-weight:600;margin-bottom:2px}
 .kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .kv div{background:var(--bg);border-radius:8px;padding:8px 10px;line-height:1.3}
 .kv small{display:block;font-size:13px;color:var(--mute)}
@@ -249,6 +251,7 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px 
   .selbar{display:flex;align-items:center;gap:8px;padding:0 16px 8px;min-height:48px}
   .selbar .sum{flex:1;line-height:1.3;font-size:14px;color:var(--mute)}
   .selbar .sum b{display:block;color:var(--ink);font-size:15px;font-weight:500}
+  .selbar .sum b small{font-size:12px;font-weight:400;color:var(--mute);margin-left:4px}
   .selbar .btn{min-height:40px;padding:0 12px;font-size:14px}
   .sheet{position:fixed;inset:0;z-index:40;display:none}
   .sheet.open{display:block}
