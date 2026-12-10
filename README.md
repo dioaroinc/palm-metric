@@ -13,4 +13,4 @@
 
 ## 배포
 
-GitHub Pages(main 브랜치 루트)로 배포됩니다: https://dioaroinc.github.io/palm-metric/
+GitHub Pages(main 브랜치 루트)로 배포됩니다: https://palm.databasedtalk.com/

@@ -7,6 +7,6 @@
  */
 window.PALM_CONFIG = {
   KAKAO_JS_KEY: '',
-  SITE_URL: 'https://dioaroinc.github.io/palm-metric/',
+  SITE_URL: 'https://palm.databasedtalk.com/',
   USE_MEDIAPIPE: true
 };
