@@ -961,6 +961,7 @@ function renderReport(data) {
   const shape = SHAPES[F.shape];
   const lineCount = Object.keys(data.uv).length;
   const head = E.tags.length ? E.tags : ['측정 완료'];
+  const M = matchMovie(E, F);
   const fig = data.img ? `<figure class="specimen"><img src="${data.img}" alt="손바닥 사진 위에 표시한 손금"><figcaption>측정에 사용한 선 ${lineCount}개 · 사진은 이 기기 밖으로 나가지 않습니다.</figcaption></figure>`
     : `<figure class="specimen" style="color:var(--ink)">${schematic(data.uv, {r:data.g.r, mirror:data.h === 'R', label:'공유된 손금 도면'})}<figcaption>공유 링크에는 사진 없이 선의 좌표만 담겨 있습니다.</figcaption></figure>`;
   const areaHTML = AREAS.map(A => {
@@ -994,13 +995,157 @@ function renderReport(data) {
   </div>
   <div class="band"><div class="area-list">${areaHTML}</div></div>
   <div class="band"><section class="story"><h2>종합 해석</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>
+  <div class="band">${movieHTML(M, data)}</div>
   <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 성별에 따라 손을 고르는 전통 방식(남좌여우) 대신, 주로 쓰는 손을 지금의 모습으로 보는 현대 수상학의 기준을 따릅니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  $('#b-insta').onclick = () => makeInsta(data, M);
   const cr = $('#candor');
   cr.oninput = () => { S.candor = +cr.value; const y = window.scrollY; renderReport(data); window.scrollTo(0, y); $('#candor').focus(); };
 }
 
+
+/* ---------- movie protagonist: the whole reading compared to one film's lead ---------- */
+// w = how much each area index pulls toward this character (mind, work, money, love, energy, change); f = palm features that fit the story
+const MOVIES = [
+  {id:'forrest', name:'포레스트 검프', film:'포레스트 검프', w:[-0.3, 0.3, 0.2, 0.8, 1, 0.6], f:{'heart.curve':'curved', 'life.sweep':'wide', 'life.len':'long'},
+    log:'계산 없이 달리다 보니 어느새 역사의 한가운데에 서 있던 사람', acts:['남들보다 느려 보여도 자기 속도로 기초를 다지는 시기', '우연처럼 보이는 기회가 연달아 찾아오는 시기', '한 길을 꾸준히 달려온 것이 가장 큰 자산이 되는 시기']},
+  {id:'tony', name:'토니 스타크', film:'아이언맨', w:[1, 1, 0.8, -0.3, 0.3, 0.5], f:{'head.slope':'straight', 'head.len':'long', 'fate.present':'yes'},
+    log:'머리 하나로 판을 바꾸고, 뒤늦게 마음 쓰는 법을 배운 천재', acts:['재능이 일찍 드러나 주목받는 시기', '스스로 만든 무기로 큰 판을 바꾸는 시기', '혼자가 아니라 함께 지키는 법을 배우는 시기']},
+  {id:'andy', name:'앤디 듀프레인', film:'쇼생크 탈출', w:[0.8, 0.4, 0.3, -0.1, 0.9, 0.7], f:{'head.len':'long', 'life.len':'long', 'head.slope':'straight'},
+    log:'보이지 않는 곳에서 끈질기게 준비해 결국 자유를 손에 넣은 사람', acts:['예상치 못한 벽 앞에서 버티는 법을 익히는 시기', '아무도 모르게 조금씩 길을 파 나가는 시기', '오래 준비한 것이 한 번에 열리는 시기']},
+  {id:'mia', name:'미아', film:'라라랜드', w:[0.5, 0.7, -0.2, 0.6, 0.1, 0.8], f:{'head.slope':'steep', 'heart.curve':'curved'},
+    log:'꿈과 사랑 사이에서 선택하고, 끝내 자기 무대를 만든 사람', acts:['오디션을 보듯 여러 문을 두드리는 시기', '꿈과 관계 사이에서 무엇을 고를지 정하는 시기', '스스로 고른 길 위에서 빛나는 시기']},
+  {id:'chris', name:'크리스 가드너', film:'행복을 찾아서', w:[0.2, 0.9, 0.9, 0.5, 0.8, 0.3], f:{'fate.present':'yes', 'fate.origin':'wrist'},
+    log:'바닥에서부터 한 계단씩 올라가 삶을 바꾼 사람', acts:['가진 것 없이 버티며 기회를 찾는 시기', '남보다 두 배로 뛰어 자리를 잡는 시기', '쌓아 온 것이 안정으로 돌아오는 시기']},
+  {id:'walter', name:'월터 미티', film:'월터의 상상은 현실이 된다', w:[0.6, 0.1, -0.2, 0.3, 0.2, 1], f:{'head.slope':'steep', 'fate.present':'no'},
+    log:'상상 속에서만 떠나던 사람이 진짜로 길을 나선 이야기', acts:['조용히 맡은 일을 하며 머릿속으로 모험하는 시기', '한 번의 계기로 실제로 떠나 보는 시기', '상상보다 넓은 세상을 내 것으로 만드는 시기']},
+  {id:'cooper', name:'쿠퍼', film:'인터스텔라', w:[0.9, 0.6, 0, 0.7, 0.5, 0.9], f:{'head.slope':'straight', 'life.sweep':'wide'},
+    log:'가족을 위해 가장 먼 곳까지 떠났다가 돌아온 사람', acts:['재능이 있어도 때를 기다리는 시기', '큰 결심으로 먼 길을 떠나는 시기', '돌아와 소중한 사람과 시간을 되찾는 시기']},
+  {id:'amelie', name:'아멜리', film:'아멜리에', w:[0.5, -0.2, -0.3, 0.9, -0.1, 0.2], f:{'head.slope':'steep', 'heart.curve':'curved'},
+    log:'남의 하루를 몰래 행복하게 만들다 자기 사랑을 찾은 사람', acts:['혼자만의 상상으로 세상을 채우는 시기', '주변 사람을 조용히 돕는 재미를 아는 시기', '용기를 내 내 마음을 표현하는 시기']},
+  {id:'remy', name:'레미', film:'라따뚜이', w:[0.4, 1, 0, 0.2, 0.3, 0.6], f:{'sun.present':'yes', 'head.slope':'gentle'},
+    log:'모두가 안 된다던 자리에서 재능 하나로 인정받은 존재', acts:['남들과 다른 감각을 숨기며 지내는 시기', '기회가 생긴 곳에서 실력을 증명하는 시기', '재능을 알아봐 준 사람들과 자리를 잡는 시기']},
+  {id:'watney', name:'마크 와트니', film:'마션', w:[1, 0.5, 0, -0.2, 1, 0.4], f:{'head.slope':'straight', 'life.len':'long'},
+    log:'혼자 남겨진 곳에서 유머와 계산으로 살아 돌아온 사람', acts:['문제를 쪼개 푸는 힘을 기르는 시기', '혼자 감당해야 하는 큰 과제를 버텨 내는 시기', '해결해 온 경험이 남에게 길이 되는 시기']},
+  {id:'carl', name:'칼 프레드릭슨', film:'업', w:[0.1, -0.1, 0.2, 1, 0.2, 0.7], f:{'heart.len':'long', 'heart.curve':'curved'},
+    log:'평생 미뤄 둔 모험을 인생 후반에 떠난 사람', acts:['한 사람과 오래 약속을 쌓아 가는 시기', '일상을 지키느라 꿈을 미뤄 두는 시기', '늦게라도 집을 띄워 모험을 떠나는 시기']},
+  {id:'deoksu', name:'덕수', film:'국제시장', w:[-0.1, 0.8, 0.5, 0.9, 0.9, 0.5], f:{'life.len':'long', 'fate.origin':'wrist'},
+    log:'가족을 위해 시대의 고비마다 앞에 섰던 사람', acts:['일찍 책임을 떠안고 어른이 되는 시기', '가족을 위해 먼 곳에서 버티는 시기', '지켜 온 사람들 곁에서 숨을 고르는 시기']},
+  {id:'nami', name:'나미', film:'써니', w:[0, 0.1, 0.1, 1, 0.4, 0.3], f:{'heart.curve':'curved', 'heart.end':'between'},
+    log:'잊고 지낸 친구들을 다시 모으며 자기 자신을 되찾은 사람', acts:['친구들과 함께 가장 뜨거운 시절을 보내는 시기', '각자 바쁘게 사느라 나를 잊고 지내는 시기', '오랜 인연을 다시 이으며 나를 되찾는 시기']},
+  {id:'elsa', name:'엘사', film:'겨울왕국', w:[0.6, 0.4, 0.2, 0.2, 0.4, 0.9], f:{'head.slope':'steep', 'heart.curve':'straight'},
+    log:'감추던 힘을 받아들이고 자기 방식으로 살기로 한 사람', acts:['남다른 힘을 조심스럽게 감추는 시기', '감정이 터지며 스스로를 마주하는 시기', '내 방식 그대로 주변을 지키는 시기']},
+  {id:'harry', name:'해리 포터', film:'해리 포터', w:[0.2, 0.3, 0, 0.8, 0.6, 1], f:{'fate.present':'yes', 'life.sweep':'wide'},
+    log:'평범한 줄 알았던 삶에서 큰 운명을 만나 친구들과 헤쳐 나간 사람', acts:['평범한 일상 속에서 나도 모르는 가능성을 품는 시기', '좋은 친구들과 큰 시험을 통과하는 시기', '지켜 낸 것들 위에서 평온을 찾는 시기']},
+  {id:'evelyn', name:'에블린', film:'에브리씽 에브리웨어 올 앳 원스', w:[0.3, 0.4, -0.3, 0.7, 0.5, 1], f:{'head.fork':true, 'fate.breaks':'1+'},
+    log:'흩어진 가능성들 속에서 결국 지금의 가족을 고른 사람', acts:['여러 갈래 길 앞에서 하나를 고르는 시기', '할 일이 한꺼번에 몰려 정신없이 버티는 시기', '지금 곁에 있는 것의 소중함을 아는 시기']}
+];
+const AREA_SHORT = {mind:'사고', work:'일', money:'재물', love:'관계', energy:'체력', change:'변화'};
+function matchMovie(E, F) {
+  // compare the *shape* of the profile (which areas stand out), not its overall height: centre both vectors, then cosine
+  const raw = AREAS.map(A => (E.areas[A.id].score - 50) / 45), mean = raw.reduce((a, b) => a + b, 0) / raw.length;
+  const d = raw.map(x => x - mean + mean * 0.25), norm = v => Math.hypot(...v) || 1;
+  const scored = MOVIES.map(m => {
+    const wm = m.w.reduce((a, b) => a + b, 0) / m.w.length, w = m.w.map(x => x - wm);
+    let s = w.reduce((a, x, i) => a + x * d[i], 0) / (norm(w) * norm(d));
+    const fit = Object.entries(m.f).filter(([k, v]) => F[k] === v || (v === true && F[k] && F[k] !== 'no'));
+    s += fit.length * 0.06;
+    return {m, s, fit};
+  }).sort((a, b) => b.s - a.s);
+  const top = scored[0];
+  // the strongest shared areas, in words
+  const why = AREAS.map((A, i) => [A, top.m.w[i] * raw[i]]).filter(x => x[1] > 0.02).sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0].name);
+  const pct = s => Math.round(clamp(58 + s * 40, 52, 98));
+  return {top:{...top, pct:pct(top.s), why}, runners:scored.slice(1, 3).map(x => ({...x, pct:pct(x.s)}))};
+}
+function movieHTML(M, data) {
+  const t = M.top, m = t.m;
+  const why = t.why.length ? `${t.why.join('과 ')} 지수가 높은 점이 이 인물의 이야기와 닮았어요.` : '여러 영역이 고르게 나온 점이 이 인물의 이야기와 닮았어요.';
+  return `<section class="movie"><h2>내 손금이 영화라면</h2>
+    <div class="mv-card"><small>일치도 ${t.pct}%</small><b class="mv-name">${esc(m.name)}</b><span class="mv-film">「${esc(m.film)}」의 주인공</span><p class="mv-log">${esc(m.log)}</p></div>
+    <p class="mv-why">${esc(why)}${t.fit.length ? ` 손금에서도 ${t.fit.map(([k, v]) => featName(k, v)).join(', ')}이 이야기의 흐름과 맞아요.` : ''}</p>
+    <ol class="mv-acts">${['초년 · 1막', '중년 · 2막', '말년 · 3막'].map((h, i) => `<li><b>${h}</b><span>${esc(m.acts[i])}</span></li>`).join('')}</ol>
+    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.name)}(「${esc(r.m.film)}」, ${r.pct}%)`).join(', ')}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
+    <div class="mv-share"><img id="mv-img" alt="인스타그램 스토리용 손금 영화 카드" hidden><div class="mv-acts-row">
+      ${data.img ? `<label class="mv-photo"><input type="checkbox" id="mv-photo"> 내 손 사진 넣기</label>` : ''}
+      <button type="button" class="btn primary" id="b-insta">인스타 스토리 이미지 만들기</button></div></div>
+  </section>`;
+}
+function featName(k, v) {
+  const N = {'head.slope':{straight:'곧게 뻗은 두뇌선', steep:'아래로 기운 두뇌선', gentle:'완만한 두뇌선'}, 'head.len':{long:'긴 두뇌선'}, 'life.len':{long:'긴 생명선'}, 'life.sweep':{wide:'크게 휘는 생명선'},
+    'heart.curve':{curved:'둥글게 휘는 감정선', straight:'곧은 감정선'}, 'heart.len':{long:'긴 감정선'}, 'heart.end':{between:'검지와 중지 사이로 가는 감정선'}, 'fate.present':{yes:'뚜렷한 운명선', no:'흐린 운명선'},
+    'fate.origin':{wrist:'손목에서 오르는 운명선'}, 'sun.present':{yes:'태양선'}, 'head.fork':{true:'끝이 갈라진 두뇌선'}, 'fate.breaks':{'1+':'끊김이 있는 운명선'}};
+  return (N[k] && N[k][v]) || k;
+}
+// 1080x1920 story card drawn on a canvas
+async function movieCard(data, M, withPhoto) {
+  try { await document.fonts.ready; } catch (e) {}
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  const F0 = '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif', font = (w, s) => { g.font = `${w} ${s}px ${F0}`; };
+  g.fillStyle = '#121212'; g.fillRect(0, 0, W, H);
+  g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2; for (let x = 0; x <= W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
+  const t = M.top, m = t.m, L = 90;
+  const T0 = 70; g.fillStyle = '#ffe600'; g.fillRect(L, 110 + T0, 14, 54); font(700, 40); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('손금 측정', L + 34, 138 + T0);
+  font(500, 30); g.fillStyle = '#9a9a96'; g.textAlign = 'right'; g.fillText(`No. ${reportNo(data)} · ${data.d}`, W - L, 138 + T0); g.textAlign = 'left';
+  g.textBaseline = 'alphabetic'; font(500, 44); g.fillStyle = '#c8c8c4'; g.fillText('내 손금이 영화라면', L, 290 + T0);
+  font(700, m.name.length > 6 ? 108 : 128); g.fillStyle = '#ffe600'; g.fillText(m.name, L, 430 + T0);
+  font(500, 44); g.fillStyle = '#fff'; g.fillText(`「${m.film}」의 주인공`, L, 505 + T0);
+  const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words) { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; if (++n >= max - 1) {} } else line = tst; } g.fillText(line, x, y); return y + lh; };
+  font(400, 40); g.fillStyle = '#d6d6d2'; let y = wrap(m.log, L, 585 + T0, W - L * 2, 58);
+  // match badge
+  font(700, 34); const bt = `일치도 ${t.pct}%`, bw = g.measureText(bt).width + 48; g.fillStyle = '#ffe600'; g.beginPath(); g.roundRect(L, y - 10, bw, 64, 32); g.fill(); g.fillStyle = '#111'; g.fillText(bt, L + 24, y + 34);
+  // palm figure
+  const fy = y + 80, fh = 470, fw = 400;
+  if (withPhoto && data.img) {
+    const im = new Image(); im.src = data.img; try { await im.decode(); } catch (e) {}
+    const sc = Math.min(fw / im.width, fh / im.height), iw = im.width * sc, ih = im.height * sc;
+    g.save(); g.beginPath(); g.roundRect(L, fy, iw, ih, 24); g.clip(); g.drawImage(im, L, fy, iw, ih); g.restore();
+  } else {
+    const svg = schematic(data.uv, {r:data.g.r, mirror:data.h === 'R'}).replace(/currentColor/g, '#e6e6e2');
+    const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); try { await im.decode(); } catch (e) {}
+    const sc = Math.min(fw / (im.width || 360), fh / (im.height || 430)); g.drawImage(im, L - 30, fy, (im.width || 360) * sc, (im.height || 430) * sc);
+  }
+  // area bars to the right of the figure
+  const bx = L + fw + 50, bwid = W - L - bx; let by = fy + 30;
+  font(500, 30); g.fillStyle = '#9a9a96'; g.fillText('영역별 지수', bx, by); by += 50;
+  for (const A of AREAS) {
+    const sc = data.E.areas[A.id].score; if (by > fy + fh + 20) break; font(500, 32); g.fillStyle = '#fff'; g.fillText(AREA_SHORT[A.id], bx, by);
+    g.textAlign = 'right'; font(700, 32); g.fillText(String(sc), W - L, by); g.textAlign = 'left';
+    g.fillStyle = 'rgba(255,255,255,.14)'; g.fillRect(bx, by + 16, bwid, 10); g.fillStyle = '#ffe600'; g.fillRect(bx, by + 16, bwid * sc / 100, 10);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(bx + bwid / 2 - 1, by + 10, 2, 22); by += 76;
+  }
+  // three acts
+  y = fy + fh + 40;
+  ['1막 · 초년', '2막 · 중년', '3막 · 말년'].forEach((h, i) => {
+    y += 34; g.fillStyle = '#ffe600'; font(700, 32); g.fillText(h, L, y + 20);
+    g.fillStyle = '#fff'; font(400, 34); y = wrap(m.acts[i], L + 220, y + 20, W - L * 2 - 220, 48, 2) - 14;
+  });
+  // tags + footer
+  font(500, 30); g.fillStyle = '#c8c8c4'; wrap(data.E.tags.slice(0, 3).map(x => '#' + x.replace(/\s/g, '')).join(' '), L, y + 44, W - L * 2, 44, 2);
+  g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(L, H - 250, W - L * 2, 2);
+  font(500, 30); g.fillStyle = '#9a9a96'; g.fillText('내 손도 측정해 보기', L, H - 190); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(siteBase().replace(/^https?:\/\//, '').replace(/\/$/, ''), W - L, H - 190); g.textAlign = 'left';
+  return c;
+}
+function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
+async function makeInsta(data, M) {
+  const b = $('#b-insta'); b.disabled = true; b.textContent = '이미지 만드는 중…';
+  try {
+    const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
+    const c = await movieCard(data, M, withPhoto);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+    const file = new File([blob], `palm-movie-${reportNo(data)}.png`, {type:'image/png'});
+    const img = $('#mv-img'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); img.hidden = false;
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); toast('공유 메뉴에서 Instagram을 고르면 스토리에 올릴 수 있어요.'); }
+      catch (e) { if (e.name !== 'AbortError') toast('이미지를 길게 눌러 저장한 뒤 인스타그램에 올려 주세요.'); }
+    } else {
+      const a = document.createElement('a'); a.href = img.src; a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+      toast('이미지를 저장했어요. 저장이 안 되면 이미지를 길게 눌러 저장해 주세요.');
+    }
+  } catch (e) { console.warn(e); toast('이미지를 만들지 못했어요.'); }
+  b.disabled = false; b.textContent = '인스타 스토리 이미지 만들기';
+}
 
 /* ---------- narrative summary: the whole reading as flowing prose ---------- */
 function narrate(E, F, V, data) {
@@ -1162,5 +1307,5 @@ try {
   if (q) { const data = expand(b64d(q)); S.shared = true; S.report = data; S.hand = data.h; renderReport(data); show('result'); }
 } catch (e) { console.warn('공유 링크를 읽지 못했습니다', e); }
 if (CFG.KAKAO_JS_KEY) loadKakao();
-window.__palm = {S, detect, features, runEngine, makeSample};
+window.__palm = {S, detect, features, runEngine, makeSample, matchMovie, AREAS};
 }

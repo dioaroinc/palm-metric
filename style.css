@@ -343,3 +343,20 @@ details.area>summary:focus-visible{outline:3px solid var(--head);outline-offset:
 .story p{font-size:17px;line-height:1.8}
 @media (max-width:600px){.story p{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* movie protagonist */
+.movie h2{margin-top:0}
+.mv-card{background:#121212;color:#fff;border-radius:var(--r);padding:22px 20px;display:flex;flex-direction:column;gap:4px}
+.mv-card small{align-self:flex-start;background:var(--acc);color:var(--acc-ink);font-weight:700;font-size:13px;padding:2px 10px;border-radius:99px}
+.mv-name{font-size:34px;line-height:1.2;color:var(--acc);margin-top:8px}
+.mv-film{font-weight:500}
+.mv-log{margin:8px 0 0;color:#d6d6d2}
+.mv-why{margin:14px 0 6px}
+.mv-acts{list-style:none;padding:0;margin:10px 0;display:grid;gap:8px}
+.mv-acts li{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.mv-acts li b{font-size:14px}
+.mv-share{margin-top:14px;display:grid;gap:12px}
+.mv-share img{width:min(100%,320px);border-radius:12px;justify-self:center;box-shadow:0 6px 24px rgba(0,0,0,.25)}
+.mv-acts-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.mv-acts-row .btn{flex:1;min-width:220px}
+.mv-photo{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
