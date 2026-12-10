@@ -11,6 +11,6 @@ window.PALM_CONFIG = {
   KAKAO_JS_KEY: '',
   SITE_URL: 'https://palm.databasedtalk.com/',
   USE_MEDIAPIPE: true,
-  ADSENSE_CLIENT: '',
+  ADSENSE_CLIENT: 'ca-pub-5172329624937186',
   ADSENSE_SLOT: ''
 };

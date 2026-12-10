@@ -1559,7 +1559,7 @@ try {
 if (CFG.KAKAO_JS_KEY) loadKakao();
 /* ---------- Google AdSense (only when a publisher id is configured, never inside the editor) ---------- */
 function adsInit() {
-  if (!CFG.ADSENSE_CLIENT || window.self !== window.top || adsInit.done) return; adsInit.done = true;
+  if (!CFG.ADSENSE_CLIENT || window.self !== window.top || adsInit.done || document.querySelector('script[src*="adsbygoogle"]')) return; adsInit.done = true;
   const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
   sc.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(CFG.ADSENSE_CLIENT)}`; document.head.appendChild(sc);
 }
