@@ -616,20 +616,29 @@ function fitCanvas() {
   const box = wrap.parentElement, mob = isMobile();
   let w = box.clientWidth; const ar = S.photo.height / S.photo.width, availH = mob ? box.clientHeight : maxH;
   if (w * ar > availH) w = availH / ar;
-  wrap.style.width = w + 'px'; wrap.style.margin = mob ? '0' : '0 auto';
+  // on mobile the canvas fills the whole stage, so a zoomed photo uses the full screen
+  const bw = mob ? box.clientWidth : w, bh = mob ? box.clientHeight : w * ar;
+  wrap.style.width = bw + 'px'; wrap.style.margin = mob ? '0' : '0 auto';
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
-  cv.width = Math.round(w * dpr); cv.height = Math.round(w * ar * dpr); cv.style.height = (w * ar) + 'px';
-  view = {s:w, w, h:w * ar, dpr, z:1, tx:0, ty:0}; updZoomBtn();
+  cv.width = Math.round(bw * dpr); cv.height = Math.round(bh * dpr); cv.style.height = bh + 'px';
+  view = {s:w, iw:w, ih:w * ar, w:bw, h:bh, dpr, z:1, tx:0, ty:0}; clampPan(); updZoomBtn();
   draw();
 }
 const toScr = p => [p[0] * view.s * view.z + view.tx, p[1] * view.s * view.z + view.ty];
 const toNorm = p => [(p[0] - view.tx) / (view.s * view.z), (p[1] - view.ty) / (view.s * view.z)];
+// centre the photo on an axis where it is smaller than the stage, otherwise keep its edges outside the stage
+function clampPan() {
+  const sw = view.iw * view.z, sh = view.ih * view.z;
+  view.tx = sw <= view.w ? (view.w - sw) / 2 : clamp(view.tx, view.w - sw, 0);
+  view.ty = sh <= view.h ? (view.h - sh) / 2 : clamp(view.ty, view.h - sh, 0);
+}
 function setZoom(z, cx, cy) {
   z = clamp(z, 1, 5); const k = z / view.z;
-  view.tx = clamp(cx - (cx - view.tx) * k, view.w - view.w * z, 0); view.ty = clamp(cy - (cy - view.ty) * k, view.h - view.h * z, 0); view.z = z;
+  view.tx = cx - (cx - view.tx) * k; view.ty = cy - (cy - view.ty) * k; view.z = z; clampPan();
   updZoomBtn();
 }
-function panBy(dx, dy) { view.tx = clamp(view.tx + dx, view.w - view.w * view.z, 0); view.ty = clamp(view.ty + dy, view.h - view.h * view.z, 0); }
+function panBy(dx, dy) { view.tx += dx; view.ty += dy; clampPan(); }
+const clampN = n => [clamp(n[0], 0, 1), clamp(n[1], 0, view.ih / view.iw)];
 function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = view.z <= 1.01; b.textContent = `${view.z.toFixed(1)}×`; } }
 function drawFrameMode(g, hl) {
   const f = S.frame, P = q => toScr(fromUV(f, q)), c = [P([0, 0]), P([1, 0]), P([1, 1]), P([0, 1])];
@@ -649,7 +658,7 @@ function drawFrameMode(g, hl) {
   g.restore();
 }
 function drawScene(g, hl) {
-  g.drawImage(S.photo, view.tx, view.ty, view.w * view.z, view.h * view.z);
+  g.drawImage(S.photo, view.tx, view.ty, view.iw * view.z, view.ih * view.z);
   if (S.mode === 'frame') { drawFrameMode(g, hl); return; }
   if (S.grid && S.frame) {
     const f = S.frame, P = q => toScr(fromUV(f, q));
@@ -728,18 +737,18 @@ cv.addEventListener('pointermove', e => {
     if (ptrs.size < 2) return;
     const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
     const z = clamp(pinch.z0 * dist(a, b) / pinch.d0, 1, 5), px = (pinch.m0[0] - pinch.tx0) / pinch.z0, py = (pinch.m0[1] - pinch.ty0) / pinch.z0;
-    view.z = z; view.tx = clamp(m[0] - px * z, view.w - view.w * z, 0); view.ty = clamp(m[1] - py * z, view.h - view.h * z, 0);
+    view.z = z; view.tx = m[0] - px * z; view.ty = m[1] - py * z; clampPan();
     updZoomBtn(); draw(); return;
   }
   if (pan) { if (dist(p, pan.start || pan.last) > 6) pan.moved = true; if (view.z > 1.01) { panBy(p[0] - pan.last[0], p[1] - pan.last[1]); draw(); } pan.last = p; return; }
   if (stroke) { stroke.push(p); draw(); return; }
   if (!drag) return;
   if (drag.frame != null) {
-    const n = toNorm([clamp(p[0], 0, view.w), clamp(p[1], 0, view.h)]), pts = drag.pts.map(q => q.slice());
+    const n = clampN(toNorm(p)), pts = drag.pts.map(q => q.slice());
     if (drag.frame < 3) pts[drag.frame] = n; else { const d0 = toNorm(drag.start), dx = n[0] - d0[0], dy = n[1] - d0[1]; for (const q of pts) { q[0] += dx; q[1] += dy; } }
     setFramePts(...pts); draw(drag.frame < 3 ? p : null); return;
   }
-  const L = S.lines[drag.t]; L.pts[drag.i] = toNorm([clamp(p[0], 0, view.w), clamp(p[1], 0, view.h)]); L.edited = true;
+  const L = S.lines[drag.t]; L.pts[drag.i] = clampN(toNorm(p)); L.edited = true;
   draw(p); renderInsp(); renderSelbar();
 });
 const endPtr = e => {
@@ -845,7 +854,7 @@ function snapshotImage() {
   const full = Math.min(1200, S.photo.width), fh = S.photo.height * full / S.photo.width, c0 = document.createElement('canvas');
   c0.width = full; c0.height = Math.round(fh);
   const g0 = c0.getContext('2d'), keep = {...view}, ks = S.sel, kg = S.grid;
-  view = {s:full, w:full, h:c0.height, dpr:1, z:1, tx:0, ty:0}; S.sel = null; S.grid = false;
+  view = {s:full, iw:full, ih:c0.height, w:full, h:c0.height, dpr:1, z:1, tx:0, ty:0}; S.sel = null; S.grid = false;
   drawScene(g0); view = keep; S.sel = ks; S.grid = kg;
   // crop around the palm and the drawn lines
   const pts = [];
