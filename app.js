@@ -644,16 +644,20 @@ function clampPan() {
   view.ty = sh <= view.h ? (view.h - sh) / 2 : clamp(view.ty, view.h - sh, 0);
 }
 function zoomHome() {
-  view.z = view.z0; const c = S.frame ? fromUV(S.frame, [0.5, 0.5]) : [0.5, view.ih / view.iw / 2];
-  if (S.frame) { // keep the whole palm frame (with some margin) on screen
-    const q = [[-0.1, -0.15], [1.1, -0.15], [1.1, 1.08], [-0.1, 1.08]].map(u => fromUV(S.frame, u));
+  view.z = view.z0; let c = [0.5, view.ih / view.iw / 2];
+  if (S.frame && isMobile()) {
+    // fixed view, no zoom gestures: in line editing the palm fills the screen as large as it fits;
+    // while aligning the frame, leave room for the fingers and wrist around it
+    const m = S.mode === 'frame' ? [-0.3, -0.55, 1.3, 1.2] : [-0.06, -0.1, 1.06, 1.06];
+    const q = [[m[0], m[1]], [m[2], m[1]], [m[2], m[3]], [m[0], m[3]]].map(u => fromUV(S.frame, u));
     const xs = q.map(p => p[0]), ys = q.map(p => p[1]), fw = (Math.max(...xs) - Math.min(...xs)) * view.s, fh = (Math.max(...ys) - Math.min(...ys)) * view.s;
-    view.z = clamp(Math.min(view.z0, view.w / fw, view.h / fh), 1, view.z0);
+    view.z = clamp(Math.min(view.w / fw, view.h / fh), 1, 8);
+    c = [(Math.max(...xs) + Math.min(...xs)) / 2, (Math.max(...ys) + Math.min(...ys)) / 2];
   }
   view.tx = view.w / 2 - c[0] * view.s * view.z; view.ty = view.h / 2 - c[1] * view.s * view.z; clampPan();
 }
 const zMax = () => Math.max(5, view.z0 * 4);
-const canPan = () => view.iw * view.z > view.w + 1 || view.ih * view.z > view.h + 1;
+const canPan = () => false; // zoom/pan gestures are off: the view is fitted to the palm instead
 function setZoom(z, cx, cy) {
   z = clamp(z, 1, zMax()); const k = z / view.z;
   view.tx = cx - (cx - view.tx) * k; view.ty = cy - (cy - view.ty) * k; view.z = z; clampPan();
@@ -661,7 +665,7 @@ function setZoom(z, cx, cy) {
 }
 function panBy(dx, dy) { view.tx += dx; view.ty += dy; clampPan(); }
 const clampN = n => [clamp(n[0], 0, 1), clamp(n[1], 0, view.ih / view.iw)];
-function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = Math.abs(view.z / view.z0 - 1) < 0.02; b.textContent = `${(view.z / view.z0).toFixed(1)}×`; } }
+function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = true; b.textContent = `${(view.z / view.z0).toFixed(1)}×`; } }
 function drawFrameMode(g, hl) {
   const f = S.frame, P = q => toScr(fromUV(f, q)), c = [P([0, 0]), P([1, 0]), P([1, 1]), P([0, 1])];
   g.save();
@@ -749,8 +753,7 @@ function startPinch() {
 cv.addEventListener('pointerdown', e => {
   if (!S.photo) return; $('#hint').classList.add('off'); const p = evPt(e); cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId, p);
-  if (ptrs.size === 2) { startPinch(); return; }
-  if (ptrs.size > 2) return;
+  if (ptrs.size > 1) return; // ignore a second finger so it never disturbs a drag
   if (S.mode === 'draw') { stroke = [p]; draw(); return; }
   if (S.mode === 'frame') {
     const fp = framePts(S.frame).map(toScr); let hit = -1, bd = 34;
@@ -805,9 +808,7 @@ const endPtr = e => {
   if (drag) { const fr = drag.frame != null; drag = null; draw(); if (!fr) renderPanel(); }
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
-cv.addEventListener('wheel', e => { if (!S.photo) return; e.preventDefault(); const p = evPt(e); setZoom(view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p[0], p[1]); draw(); }, {passive:false});
 $('#stage').addEventListener('gesturestart', e => e.preventDefault());
-cv.addEventListener('dblclick', e => { const p = evPt(e); if (view.z > view.z0 * 1.02) zoomHome(); else setZoom(view.z0 * 2.5, p[0], p[1]); updZoomBtn(); draw(); });
 $('#b-zoom').onclick = () => { zoomHome(); updZoomBtn(); draw(); };
 
 function lineMetrics(t) {
@@ -821,7 +822,7 @@ function renderPanel() {
   $('#s-edit').classList.toggle('frame-mode', fm);
   $('#edit-title').textContent = fm ? '손바닥 위치를 맞춰 주세요' : '선이 맞는지 확인해 주세요';
   $('#b-analyze').textContent = fm ? '이 위치로 손금 찾기' : '분석 시작';
-  $('#hint').textContent = fm ? '노란 점을 끌어 손바닥에 맞추세요 · 두 손가락으로 확대' : '점을 끌어 선을 맞추세요 · 두 손가락으로 확대';
+  $('#hint').textContent = fm ? '노란 점을 끌어 손바닥에 맞추세요' : '점을 끌어 선을 맞추세요 · 눈 버튼을 누르면 원래 손금';
   $('#hint').classList.remove('off');
   if (fm) {
     ch.innerHTML = '';
