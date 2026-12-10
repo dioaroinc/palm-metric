@@ -903,11 +903,44 @@ function renderReport(data) {
     <div class="candor"><label class="lbl" for="candor">진실도</label><input type="range" id="candor" min="1" max="10" step="1" value="${S.candor}"><output id="candor-v">${S.candor}</output><p id="candor-d">${candorDesc(S.candor)}</p></div>
   </div>
   <div class="band"><div class="area-list">${areaHTML}</div></div>
+  <div class="band"><section class="story"><h2>종합 해석</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>
   <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
   const cr = $('#candor');
   cr.oninput = () => { S.candor = +cr.value; const y = window.scrollY; renderReport(data); window.scrollTo(0, y); $('#candor').focus(); };
+}
+
+
+/* ---------- narrative summary: the whole reading as flowing prose ---------- */
+function narrate(E, F, V, data) {
+  const shape = SHAPES[F.shape], A = E.areas;
+  const rank = it => it.r.t === 'p' ? 0 : it.r.t === 'n' ? 1 : 2;
+  const join = (list, lead = '') => {
+    const items = [...list].sort((a, b) => S.candor >= 9 ? rank(b) - rank(a) : rank(a) - rank(b));
+    const out = []; let posN = 0, cauN = 0, before = 0;
+    for (const it of items) {
+      let t = it.text;
+      if (it.r.t === 'p') { if (posN > 0) t = ['또 ', '여기에 ', '그리고 '][Math.min(2, posN - 1)] + t; posN++; }
+      else if (it.r.t === 'c') { if (before && cauN === 0) t = '다만 ' + t; else if (cauN > 0) t = '또한 ' + t; cauN++; }
+      if (!out.length && lead) t = lead + ' ' + t;
+      out.push(t); before++;
+      if (it.r.adv) out.push((it.r.t === 'c' ? '이럴 땐 ' : '') + it.r.adv);
+    }
+    return out.join(' ');
+  };
+  const allOf = ids => ids.flatMap(id => (A[id].byP.all || []));
+  const perOf = p => AREAS.flatMap(x => A[x.id].byP[p] || []);
+  const paras = [];
+  const lines = ['life', 'head', 'heart', 'fate'].filter(t => V[t]).map(t => LT[t].name);
+  paras.push(['한눈에 보기', `${shape.name} 손(${shape.desc})에서 ${lines.join(', ')}을 측정했어요. 한마디로 줄이면 ${E.tags.length ? E.tags.map(t => `‘${t}’`).join(', ') + '의 손' : '균형 잡힌 손'}이에요. ${(() => { const r = AREAS.map(x => [x.name, A[x.id].score]).sort((a, b) => b[1] - a[1]); return `지수가 가장 높은 영역은 ${r[0][0]}(${r[0][1]}), ${r[1][0]}(${r[1][1]})이고, 상대적으로 낮은 영역은 ${r[r.length - 1][0]}(${r[r.length - 1][1]})이에요`; })()}.`]);
+  const groups = [['성격과 사고방식', ['mind']], ['일과 재물', ['work', 'money']], ['사람과 관계', ['love']], ['체력과 생활의 변화', ['energy', 'change']]];
+  for (const [title, ids] of groups) { const t = join(allOf(ids)); if (t) paras.push([title, t]); }
+  const flow = [['early', '20대까지는'], ['mid', '30~40대에는'], ['late', '50대 이후에는']].map(([p, lead]) => { return join(perOf(p), lead); }).filter(Boolean);
+  if (flow.length) paras.push(['시기별 흐름', flow.join(' ')]);
+  const advs = AREAS.flatMap(x => Object.values(A[x.id].byP).flat()).filter(it => it.r.adv).sort((a, b) => a.r.s - b.r.s).slice(0, 3).map(it => it.r.adv.replace(/\.$/, ''));
+  paras.push(['정리하면', `${advs.length ? `지금 바로 해 볼 만한 것은 ${advs.length}가지예요. ${advs.map((a, i) => `${['첫째', '둘째', '셋째'][i]}, ${a}.`).join(' ')} ` : ''}손금은 정해진 운명이 아니라 지금의 경향을 보여 주는 지도예요. 같은 손도 습관과 선택에 따라 달라지니, 강점은 더 쓰고 약점은 위의 방법으로 다뤄 보세요.`]);
+  return paras;
 }
 
 /* ---------- sharing ---------- */

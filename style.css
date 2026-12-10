@@ -329,4 +329,9 @@ details.area>summary:focus-visible{outline:3px solid var(--head);outline-offset:
 .cam-bar label.cam-btn{justify-self:end;display:grid;place-items:center}
 .shutter{width:74px;height:74px;border-radius:50%;border:4px solid #fff;background:#ffe600;cursor:pointer;box-shadow:0 0 0 4px rgba(0,0,0,.3)}
 .shutter:active{transform:scale(.94)}
+.story{max-width:680px;display:flex;flex-direction:column;gap:10px;border-top:2px solid var(--ink);padding-top:20px}
+.story h2{margin-bottom:6px}
+.story h3{font-size:16px;margin-top:12px;color:var(--mute);font-weight:500}
+.story p{font-size:17px;line-height:1.8}
+@media (max-width:600px){.story p{font-size:16px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
