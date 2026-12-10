@@ -1008,37 +1008,37 @@ function renderReport(data) {
 /* ---------- movie protagonist: the whole reading compared to one film's lead ---------- */
 // w = how much each area index pulls toward this character (mind, work, money, love, energy, change); f = palm features that fit the story
 const MOVIES = [
-  {id:'deoksu', name:'덕수', film:'국제시장', y:2014, w:[-0.1, 0.8, 0.5, 0.9, 0.9, 0.5], f:{'life.len':'long', 'fate.origin':'wrist'},
+  {id:'deoksu', actor:'황정민', name:'덕수', film:'국제시장', y:2014, w:[-0.1, 0.8, 0.5, 0.9, 0.9, 0.5], f:{'life.len':'long', 'fate.origin':'wrist'},
     log:'가족을 위해 시대의 고비마다 앞에 섰던 사람', acts:['일찍 책임을 떠안고 어른이 되는 시기', '가족을 위해 먼 곳에서 버티는 시기', '지켜 온 사람들 곁에서 숨을 고르는 시기']},
-  {id:'nami', name:'나미', film:'써니', y:2011, w:[0, 0.1, 0.1, 1, 0.4, 0.3], f:{'heart.curve':'curved', 'heart.end':'between'},
+  {id:'nami', actor:'심은경·유호정', name:'나미', film:'써니', y:2011, w:[0, 0.1, 0.1, 1, 0.4, 0.3], f:{'heart.curve':'curved', 'heart.end':'between'},
     log:'잊고 지낸 친구들을 다시 모으며 자기 자신을 되찾은 사람', acts:['친구들과 함께 가장 뜨거운 시절을 보내는 시기', '각자 바쁘게 사느라 나를 잊고 지내는 시기', '오랜 인연을 다시 이으며 나를 되찾는 시기']},
-  {id:'hyunsu', name:'남현수', film:'과속스캔들', y:2008, w:[-0.1, 0.5, 0.4, 0.9, 0.3, 0.7], f:{'heart.curve':'curved'},
+  {id:'hyunsu', actor:'차태현', name:'남현수', film:'과속스캔들', y:2008, w:[-0.1, 0.5, 0.4, 0.9, 0.3, 0.7], f:{'heart.curve':'curved'},
     log:'잘나가던 인생에 갑자기 가족이 생기며 진짜 어른이 된 사람', acts:['일찍부터 주목받으며 자기 길을 달리는 시기', '예상 못 한 인연이 찾아와 삶이 뒤집히는 시기', '가족과 함께하는 무대에서 더 크게 빛나는 시기']},
-  {id:'yonggu', name:'용구', film:'7번방의 선물', y:2013, w:[-0.6, 0, -0.3, 1, 0.4, 0.3], f:{'heart.curve':'curved', 'heart.len':'long'},
+  {id:'yonggu', actor:'류승룡', name:'용구', film:'7번방의 선물', y:2013, w:[-0.6, 0, -0.3, 1, 0.4, 0.3], f:{'heart.curve':'curved', 'heart.len':'long'},
     log:'계산할 줄 몰라도 사랑만큼은 누구보다 컸던 사람', acts:['꾸밈없는 마음으로 사람을 대하는 시기', '시련 속에서도 곁의 사람에게 웃음을 주는 시기', '남긴 사랑이 오래도록 누군가를 지키는 시기']},
-  {id:'docheol', name:'서도철', film:'베테랑', y:2015, w:[0.3, 0.9, -0.1, 0.2, 1, 0.4], f:{'head.slope':'straight', 'life.len':'long'},
+  {id:'docheol', actor:'황정민', name:'서도철', film:'베테랑', y:2015, w:[0.3, 0.9, -0.1, 0.2, 1, 0.4], f:{'head.slope':'straight', 'life.len':'long'},
     log:'돈도 빽도 없지만 끝까지 물고 늘어지는 정의파', acts:['몸으로 부딪히며 현장을 배우는 시기', '큰 상대 앞에서도 물러서지 않는 시기', '쌓아 온 원칙이 사람들의 신뢰가 되는 시기']},
-  {id:'jahong', name:'김자홍', film:'신과함께', y:2017, w:[0.1, 0.7, -0.2, 0.9, 0.6, 0.5], f:{'fate.present':'yes'},
+  {id:'jahong', actor:'차태현', name:'김자홍', film:'신과함께', y:2017, w:[0.1, 0.7, -0.2, 0.9, 0.6, 0.5], f:{'fate.present':'yes'},
     log:'남을 구하느라 바빴던 삶을 저승에서 돌아보게 된 사람', acts:['가족을 위해 일찍 철이 드는 시기', '남을 돕는 일에 몸을 아끼지 않는 시기', '지나온 길을 돌아보며 마음의 짐을 내려놓는 시기']},
-  {id:'seokwoo', name:'석우', film:'부산행', y:2016, w:[0.6, 0.9, 0.7, 0.3, 0.5, 0.6], f:{'head.slope':'straight'},
+  {id:'seokwoo', actor:'공유', name:'석우', film:'부산행', y:2016, w:[0.6, 0.9, 0.7, 0.3, 0.5, 0.6], f:{'head.slope':'straight'},
     log:'일만 보던 사람이 위기 속에서 가장 소중한 것을 깨달은 이야기', acts:['성과와 효율을 좇아 빠르게 올라가는 시기', '큰 위기 속에서 무엇이 중요한지 깨닫는 시기', '나보다 소중한 사람을 위해 결단하는 시기']},
-  {id:'manseop', name:'김만섭', film:'택시운전사', y:2017, w:[-0.1, 0.6, 0.5, 0.7, 0.7, 0.9], f:{'life.sweep':'wide'},
+  {id:'manseop', actor:'송강호', name:'김만섭', film:'택시운전사', y:2017, w:[-0.1, 0.6, 0.5, 0.7, 0.7, 0.9], f:{'life.sweep':'wide'},
     log:'생계만 생각하던 평범한 사람이 역사의 현장으로 핸들을 돌린 이야기', acts:['하루하루 성실하게 생계를 꾸리는 시기', '우연한 길 위에서 큰 선택을 하는 시기', '용기 낸 하루가 평생의 자부심이 되는 시기']},
-  {id:'seokdo', name:'마석도', film:'범죄도시', y:2017, w:[-0.2, 0.8, 0.1, 0.3, 1, 0.2], f:{'life.len':'long', 'life.clarity':'deep'},
+  {id:'seokdo', actor:'마동석', name:'마석도', film:'범죄도시', y:2017, w:[-0.2, 0.8, 0.1, 0.3, 1, 0.2], f:{'life.len':'long', 'life.clarity':'deep'},
     log:'힘과 넉살로 문제를 정면 돌파하는 해결사', acts:['힘을 기르며 내 방식을 만드는 시기', '어떤 문제든 정면으로 부딪혀 해결하는 시기', '든든한 존재로 주변을 지키는 시기']},
-  {id:'malsun', name:'오말순', film:'수상한 그녀', y:2014, w:[0.2, 0.4, 0.2, 0.8, 0.5, 1], f:{'heart.curve':'curved'},
+  {id:'malsun', actor:'나문희·심은경', name:'오말순', film:'수상한 그녀', y:2014, w:[0.2, 0.4, 0.2, 0.8, 0.5, 1], f:{'heart.curve':'curved'},
     log:'다시 찾아온 청춘에서 못다 한 꿈을 노래한 사람', acts:['가족을 위해 내 꿈을 접어 두는 시기', '억척스럽게 버티며 자식을 키워 내는 시기', '늦게라도 다시 꿈을 꺼내 무대에 서는 시기']},
-  {id:'yongnam', name:'용남', film:'엑시트', y:2019, w:[0.4, 0.3, -0.2, 0.5, 1, 0.8], f:{'life.sweep':'wide'},
+  {id:'yongnam', actor:'조정석', name:'용남', film:'엑시트', y:2019, w:[0.4, 0.3, -0.2, 0.5, 1, 0.8], f:{'life.sweep':'wide'},
     log:'취업은 막혔어도 숨은 실력 하나로 모두를 구해 낸 사람', acts:['남들이 몰라주는 특기를 갈고닦는 시기', '위기의 순간 그 특기가 빛을 보는 시기', '인정받은 실력으로 새 출발을 하는 시기']},
-  {id:'haseon', name:'하선', film:'광해, 왕이 된 남자', y:2012, w:[0.6, 0.8, 0.3, 0.6, 0.2, 1], f:{'head.slope':'gentle'},
+  {id:'haseon', actor:'이병헌', name:'하선', film:'광해, 왕이 된 남자', y:2012, w:[0.6, 0.8, 0.3, 0.6, 0.2, 1], f:{'head.slope':'gentle'},
     log:'광대에서 하루아침에 왕의 자리에 앉아 진짜 왕다운 길을 보여 준 사람', acts:['재주 하나로 밥벌이를 하며 세상을 배우는 시기', '뜻밖에 큰 자리를 맡아 능력을 증명하는 시기', '자리를 떠나도 남긴 뜻이 오래 기억되는 시기']},
-  {id:'wooseok', name:'송우석', film:'변호인', y:2013, w:[0.8, 1, 0.8, 0.2, 0.5, 0.7], f:{'fate.present':'yes', 'fate.origin':'wrist'},
+  {id:'wooseok', actor:'송강호', name:'송우석', film:'변호인', y:2013, w:[0.8, 1, 0.8, 0.2, 0.5, 0.7], f:{'fate.present':'yes', 'fate.origin':'wrist'},
     log:'돈 잘 버는 변호사가 한 사건을 계기로 신념의 길을 택한 이야기', acts:['악착같이 공부해 스스로 자리를 잡는 시기', '성공 뒤에 진짜 하고 싶은 일을 발견하는 시기', '신념을 지킨 선택이 많은 사람에게 힘이 되는 시기']},
-  {id:'hyewon', name:'혜원', film:'리틀 포레스트', y:2018, w:[0.5, -0.2, -0.4, 0.6, 0.1, 0.6], f:{'fate.present':'no', 'head.slope':'steep'},
+  {id:'hyewon', actor:'김태리', name:'혜원', film:'리틀 포레스트', y:2018, w:[0.5, -0.2, -0.4, 0.6, 0.1, 0.6], f:{'fate.present':'no', 'head.slope':'steep'},
     log:'도시를 떠나 고향에서 나만의 속도를 찾은 사람', acts:['남들 따라 바쁘게 달려 보는 시기', '멈춰 서서 내가 원하는 삶을 다시 짓는 시기', '계절처럼 자기 리듬으로 사는 시기']},
-  {id:'gobanjang', name:'고반장', film:'극한직업', y:2019, w:[0.2, 0.8, 0.9, 0.6, 0.6, 0.5], f:{'sun.present':'yes'},
+  {id:'gobanjang', actor:'류승룡', name:'고반장', film:'극한직업', y:2019, w:[0.2, 0.8, 0.9, 0.6, 0.6, 0.5], f:{'sun.present':'yes'},
     log:'잠복하려고 차린 치킨집이 대박 나 버린 형사', acts:['열심히 해도 잘 안 풀리는 시기', '뜻밖의 곳에서 재능이 터지는 시기', '본업과 부업 모두 자리를 잡는 시기']},
-  {id:'seungmin', name:'승민', film:'건축학개론', y:2012, w:[0.7, 0.7, 0.3, 0.8, 0, 0.2], f:{'head.len':'long', 'heart.curve':'straight'},
+  {id:'seungmin', actor:'이제훈·엄태웅', name:'승민', film:'건축학개론', y:2012, w:[0.7, 0.7, 0.3, 0.8, 0, 0.2], f:{'head.len':'long', 'heart.curve':'straight'},
     log:'첫사랑의 기억을 품은 채 집을 짓듯 인생을 설계한 사람', acts:['서툰 첫 마음을 오래 간직하는 시기', '차근차근 내 인생의 설계도를 그리는 시기', '지난 기억을 정리하고 새로 짓는 시기']}
 ];
 const AREA_SHORT = {mind:'사고', work:'일', money:'재물', love:'관계', energy:'체력', change:'변화'};
@@ -1063,10 +1063,10 @@ function movieHTML(M, data) {
   const t = M.top, m = t.m;
   const why = t.why.length ? `${t.why.join('과 ')} 지수가 높은 점이 이 인물의 이야기와 닮았어요.` : '여러 영역이 고르게 나온 점이 이 인물의 이야기와 닮았어요.';
   return `<section class="movie"><h2>내 손금이 영화라면</h2>
-    <div class="mv-card"><small>일치도 ${t.pct}%</small><b class="mv-name">${esc(m.name)}</b><span class="mv-film">「${esc(m.film)}」(${m.y}) 주인공</span><p class="mv-log">${esc(m.log)}</p></div>
+    <div class="mv-card"><small>일치도 ${t.pct}%</small><b class="mv-name">${esc(m.actor)} <small>(${esc(m.name)})</small></b><span class="mv-film">「${esc(m.film)}」(${m.y}) 주인공</span><p class="mv-log">${esc(m.log)}</p></div>
     <p class="mv-why">${esc(why)}${t.fit.length ? ` 손금에서도 ${t.fit.map(([k, v]) => featName(k, v)).join(', ')}이 이야기의 흐름과 맞아요.` : ''}</p>
     <ol class="mv-acts">${['초년 · 1막', '중년 · 2막', '말년 · 3막'].map((h, i) => `<li><b>${h}</b><span>${esc(m.acts[i])}</span></li>`).join('')}</ol>
-    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.name)}(「${esc(r.m.film)}」, ${r.pct}%)`).join(', ')}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
+    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.actor)}(${esc(r.m.name)}, 「${esc(r.m.film)}」, ${r.pct}%)`).join(', ')}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
     <div class="mv-share"><img id="mv-img" alt="인스타그램 스토리용 손금 영화 카드" hidden><div class="mv-acts-row">
       ${data.img ? `<label class="mv-photo"><input type="checkbox" id="mv-photo"> 내 손 사진 넣기</label>` : ''}
       <button type="button" class="btn insta" id="b-insta"><svg class="ig" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg><span>인스타 스토리에 올리기</span></button></div></div>
@@ -1089,7 +1089,12 @@ async function movieCard(data, M, withPhoto) {
   const T0 = 70; g.fillStyle = '#ffe600'; g.fillRect(L, 110 + T0, 14, 54); font(700, 40); g.fillStyle = '#fff'; g.textBaseline = 'middle'; g.fillText('손금 측정', L + 34, 138 + T0);
   font(500, 30); g.fillStyle = '#9a9a96'; g.textAlign = 'right'; g.fillText(`No. ${reportNo(data)} · ${data.d}`, W - L, 138 + T0); g.textAlign = 'left';
   g.textBaseline = 'alphabetic'; font(500, 44); g.fillStyle = '#c8c8c4'; g.fillText('내 손금이 영화라면', L, 290 + T0);
-  font(700, m.name.length > 6 ? 108 : 128); g.fillStyle = '#ffe600'; g.fillText(m.name, L, 430 + T0);
+  { // actor big, role in brackets smaller; shrink together if the line is too wide
+    let big = 128; const role = ` (${m.name})`;
+    for (; big > 64; big -= 4) { font(700, big); const w1 = g.measureText(m.actor).width; font(700, big * 0.5); if (w1 + g.measureText(role).width <= W - L * 2) break; }
+    font(700, big); g.fillStyle = '#ffe600'; g.fillText(m.actor, L, 430 + T0); const w1 = g.measureText(m.actor).width;
+    font(700, big * 0.5); g.fillStyle = '#fff'; g.fillText(role, L + w1, 430 + T0);
+  }
   font(500, 44); g.fillStyle = '#fff'; g.fillText(`「${m.film}」(${m.y}) 주인공`, L, 505 + T0);
   const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words) { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; if (++n >= max - 1) {} } else line = tst; } g.fillText(line, x, y); return y + lh; };
   font(400, 40); g.fillStyle = '#d6d6d2'; let y = wrap(m.log, L, 585 + T0, W - L * 2, 58);

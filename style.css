@@ -369,3 +369,5 @@ details.area>summary:focus-visible{outline:3px solid var(--head);outline-offset:
 .mv-acts-row{flex-direction:column-reverse;align-items:stretch}
 .mv-acts-row .btn.insta{width:100%}
 .mv-photo{justify-content:center}
+
+.mv-card .mv-name small{font-size:20px;color:#fff;font-weight:700;background:none;padding:0;border-radius:0;align-self:auto}
