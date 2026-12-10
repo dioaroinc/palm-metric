@@ -14,6 +14,7 @@ const LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh
 const MOVIE_ON = true;
 // short line name for labels drawn on the photo ("Línea del corazón" -> "Corazón")
 const lname = t => LANG === 'es' ? LT[t].name.replace(/^Línea de(l| la) /, '').replace(/^./, c => c.toUpperCase()) : LANG === 'en' ? LT[t].name.replace(/ line$/, '') : LT[t].name;
+const QF = t => LANG === 'zh' ? `《${t}》` : LANG === 'es' ? `«${t}»` : LANG === 'en' ? `“${t}”` : `「${t}」`;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 const pct = (a, p) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
@@ -1320,7 +1321,7 @@ function movieHTML(M, data) {
     <div class="mv-card"><small>일치도 ${t.pct}%</small><b class="mv-name">${esc(m.actor)} <small>(${esc(m.name)})</small></b><span class="mv-film">「${esc(m.film)}」(${m.y}) 주인공</span><p class="mv-log">${esc(m.log)}</p></div>
     <p class="mv-why">${esc(why)}${t.fit.length ? ` 손금에서도 ${t.fit.map(([k, v]) => featName(k, v)).join(CM)}이 이야기의 흐름과 맞아요.` : ''}</p>
     <ol class="mv-acts">${['초년 · 1막', '중년 · 2막', '말년 · 3막'].map((h, i) => `<li><b>${h}</b><span>${esc(m.acts[i])}</span></li>`).join('')}</ol>
-    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.actor)}(${esc(r.m.name)}, 「${esc(r.m.film)}」, ${r.pct}%)`).join(CM)}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
+    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.actor)}${LATIN ? " " : ""}(${esc(r.m.name)}${CM}${QF(esc(r.m.film))}${CM}${r.pct}%)`).join(CM)}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
     <div class="mv-share"><img id="mv-img" alt="인스타그램 스토리용 손금 영화 카드" hidden><div class="mv-acts-row">
       ${data.img ? `<label class="mv-photo"><input type="checkbox" id="mv-photo" checked> 내 손 사진 넣기</label>` : ''}
       <button type="button" class="btn insta" id="b-insta"><svg class="ig" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg><span>인스타 스토리에 올리기</span></button></div></div>
@@ -1350,7 +1351,7 @@ async function movieCard(data, M, withPhoto) {
     font(700, big * 0.5); g.fillStyle = '#fff'; g.fillText(role, L + w1, 430 + T0);
   }
   font(500, 44); g.fillStyle = '#fff'; g.fillText(`「${m.film}」(${m.y}) 주인공`, L, 505 + T0);
-  const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = CJK ? Array.from(txt) : txt.split(' '), J = CJK ? '' : ' '; let line = '', n = 0; for (const w of words) { const tst = line ? line + J + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; if (++n >= max - 1) {} } else line = tst; } g.fillText(line, x, y); return y + lh; };
+  const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = CJK ? Array.from(txt) : txt.split(' '), J = CJK ? '' : ' '; let line = '', n = 0; for (const w of words) { const tst = line ? line + J + w : w; if (g.measureText(tst).width > maxW && line) { if (++n >= max) { line += '…'; break; } g.fillText(line, x, y); y += lh; line = w; } else line = tst; } g.fillText(line, x, y); return y + lh; };
   font(400, 40); g.fillStyle = '#d6d6d2'; let y = wrap(m.log, L, 585 + T0, W - L * 2, 58);
   // match badge
   font(700, 34); const bt = `일치도 ${t.pct}%`, bw = g.measureText(bt).width + 48; g.fillStyle = '#ffe600'; g.beginPath(); g.roundRect(L, y - 10, bw, 64, 32); g.fill(); g.fillStyle = '#111'; g.fillText(bt, L + 24, y + 34);
@@ -1376,12 +1377,17 @@ async function movieCard(data, M, withPhoto) {
   }
   // three acts
   y = fy + fh + 40;
-  ['1막 · 초년', '2막 · 중년', '3막 · 말년'].forEach((h, i) => {
+  const ACTH = ['1막 · 초년', '2막 · 중년', '3막 · 말년'];
+  font(700, 32); const IND = Math.max(220, ...ACTH.map(h => g.measureText(h).width + 28));
+  const stack = IND > 360; // long labels (e.g. Spanish) go on their own line
+  ACTH.forEach((h, i) => {
     y += 34; g.fillStyle = '#ffe600'; font(700, 32); g.fillText(h, L, y + 20);
-    g.fillStyle = '#fff'; font(400, 34); y = wrap(m.acts[i], L + 220, y + 20, W - L * 2 - 220, 48, 2) - 14;
+    if (stack) y += 46;
+    const x0 = stack ? L : L + IND;
+    g.fillStyle = '#fff'; font(400, 34); y = wrap(m.acts[i], x0, y + 20, W - L - x0, 48, 2) - 14;
   });
   // tags + footer
-  font(500, 30); g.fillStyle = '#c8c8c4'; wrap(data.E.tags.slice(0, 3).map(x => '#' + x.replace(/\s/g, '')).join(' '), L, y + 44, W - L * 2, 44, 2);
+  font(500, 30); g.fillStyle = '#c8c8c4'; if (y + 44 < H - 290) wrap(data.E.tags.slice(0, 3).map(x => '#' + (LATIN ? x.replace(/(^|\s)(\S)/g, (_, a, c) => c.toUpperCase()) : x).replace(/\s/g, '')).join(' '), L, y + 44, W - L * 2, 44, y + 44 < H - 340 ? 2 : 1);
   g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(L, H - 250, W - L * 2, 2);
   font(500, 30); g.fillStyle = '#9a9a96'; g.fillText('내 손도 측정해 보기', L, H - 190); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(siteBase().replace(/^https?:\/\//, '').replace(/\/$/, ''), W - L, H - 190); g.textAlign = 'left';
   return c;
