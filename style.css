@@ -218,6 +218,8 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:8px;border:1px 
 .fab .zoom-btn{background:#ffe600;color:#111;font-weight:700;font-size:14px}
 .fab .zoom-btn[hidden]{display:none}
 .fab button[aria-pressed=false]{background:rgba(17,17,17,.35)}
+.fab .peek,.fab .peek[aria-pressed=false]{background:rgba(17,17,17,.62);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.fab .peek[aria-pressed=true]{background:#fff}.fab .peek[aria-pressed=true] svg{stroke:#111}
 .fab button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .hint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);margin:0;background:rgba(17,17,17,.75);color:#fff;font-size:14px;line-height:1.4;padding:8px 14px;border-radius:99px;white-space:nowrap;pointer-events:none;transition:opacity .4s}
 .hint.off{opacity:0}

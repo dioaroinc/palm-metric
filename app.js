@@ -682,6 +682,7 @@ function drawFrameMode(g, hl) {
 function drawScene(g, hl) {
   g.drawImage(S.photo, view.tx, view.ty, view.iw * view.z, view.ih * view.z);
   if (S.mode === 'frame') { drawFrameMode(g, hl); return; }
+  if (S.peek && hl !== 'snapshot') return;
   if (S.grid && S.frame) {
     const f = S.frame, P = q => toScr(fromUV(f, q));
     g.save(); g.lineWidth = 1; g.strokeStyle = 'rgba(255,255,255,.55)'; g.setLineDash([4, 4]);
@@ -697,9 +698,9 @@ function drawScene(g, hl) {
     const f = S.frame, P = q => toScr(fromUV(f, q)), band = spline(TPL[S.sel].map(P), 12);
     const pw = dist(P([0, 0]), P([1, 0]));
     g.save(); g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = LT[S.sel].color; g.globalAlpha = 0.22; g.lineWidth = Math.max(14, pw * 0.11);
+    g.strokeStyle = LT[S.sel].color; g.globalAlpha = 0.14; g.lineWidth = Math.max(14, pw * 0.11);
     g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
-    g.globalAlpha = 0.9; g.lineWidth = 1.5; g.strokeStyle = '#fff'; g.setLineDash([6, 6]);
+    g.globalAlpha = 0.6; g.lineWidth = 1.2; g.strokeStyle = '#fff'; g.setLineDash([5, 7]);
     g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
     const mid = band[Math.floor(band.length / 2)], fs = Math.max(11, Math.round(view.w / 38)); g.font = `600 ${fs}px "IBM Plex Sans KR",sans-serif`;
     const txt = '보통 위치', tw = g.measureText(txt).width, lx = clamp(mid[0] - tw / 2, 4, view.w - tw - 8), ly = clamp(mid[1] + pw * 0.06 + fs + 4, fs + 4, view.h - 6);
@@ -710,9 +711,11 @@ function drawScene(g, hl) {
     const L = S.lines[t]; if (!L) continue;
     const pts = spline(L.pts.map(toScr), 12), sel = S.sel === t;
     g.lineCap = 'round'; g.lineJoin = 'round';
-    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = sel ? 8 : 6; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
-    g.strokeStyle = LT[t].color; g.lineWidth = sel ? 4.5 : 3; g.globalAlpha = S.sel && !sel ? 0.75 : 1; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.globalAlpha = 1;
-    if (sel && hl !== 'nohandles') L.pts.forEach((p, i) => { const q = toScr(p); g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 11 : 8, 0, Math.PI * 2); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = LT[t].color; g.stroke(); });
+    // thin, see-through lines so the real crease underneath stays visible (the report snapshot keeps them bolder)
+    const snap = hl === 'snapshot';
+    if (sel || snap) { g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = snap ? 6 : 4; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }
+    g.strokeStyle = LT[t].color; g.lineWidth = snap ? 3.5 : sel ? 2.2 : 1.8; g.globalAlpha = snap ? 1 : sel ? 0.85 : 0.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.globalAlpha = 1;
+    if (sel && hl !== 'nohandles' && !snap) L.pts.forEach((p, i) => { const q = toScr(p); g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 11 : 9, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.18)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = LT[t].color; g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 13 : 11, 0, Math.PI * 2); g.stroke(); });
     const e = toScr(L.pts[L.pts.length - 1]);
     const fs = Math.max(12, Math.round(view.w / 34)); g.font = `700 ${fs}px "IBM Plex Sans KR",sans-serif`; const tw = g.measureText(LT[t].name).width;
     const lx = clamp(e[0] + 8, 2, view.w - tw - 12), ly = clamp(e[1] - 10, 14, view.h - 6);
@@ -881,6 +884,10 @@ $('#b-draw-cancel').onclick = () => { S.mode = 'edit'; S.drawType = null; stroke
 $('#b-undo').onclick = () => { if (!S.undo.length) return; S.lines = JSON.parse(S.undo.pop()); if (S.sel && !S.lines[S.sel]) S.sel = null; $('#b-undo').disabled = !S.undo.length; renderPanel(); draw(); };
 $('#b-redetect').onclick = () => { closeSheet(); enterFrameMode(); };
 $('#b-rotate').onclick = () => { const p = S.photo, c = document.createElement('canvas'); c.width = p.height; c.height = p.width; const g = c.getContext('2d'); g.translate(c.width, 0); g.rotate(Math.PI / 2); g.drawImage(p, 0, 0); startDetect(c); };
+// press and hold to see the bare photo
+{ const pk = $('#b-peek'), on = v => e => { if (e.cancelable) e.preventDefault(); S.peek = v; pk.setAttribute('aria-pressed', v); draw(); };
+  pk.addEventListener('pointerdown', on(true)); for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) pk.addEventListener(ev, on(false));
+  pk.addEventListener('contextmenu', e => e.preventDefault()); }
 $('#b-grid').onclick = e => { S.grid = !S.grid; e.currentTarget.setAttribute('aria-pressed', S.grid); draw(); };
 $('#b-back').onclick = () => { show('start'); };
 window.addEventListener('resize', () => { clearTimeout(fitCanvas.h); fitCanvas.h = setTimeout(fitCanvas, 120); });
@@ -891,7 +898,7 @@ function snapshotImage() {
   c0.width = full; c0.height = Math.round(fh);
   const g0 = c0.getContext('2d'), keep = {...view}, ks = S.sel, kg = S.grid;
   view = {s:full, iw:full, ih:c0.height, w:full, h:c0.height, dpr:1, z:1, z0:1, tx:0, ty:0}; S.sel = null; S.grid = false;
-  drawScene(g0); view = keep; S.sel = ks; S.grid = kg;
+  drawScene(g0, 'snapshot'); view = keep; S.sel = ks; S.grid = kg;
   // crop around the palm and the drawn lines
   const pts = [];
   for (const q of [[0, 0], [1, 0], [0, 1], [1, 1]]) pts.push(fromUV(S.frame, q));
