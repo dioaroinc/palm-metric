@@ -1,6 +1,6 @@
 {
 'use strict';
-const CFG = Object.assign({KAKAO_JS_KEY:'', SITE_URL:'', USE_MEDIAPIPE:true}, window.PALM_CONFIG || {});
+const CFG = Object.assign({KAKAO_JS_KEY:'', SITE_URL:'', USE_MEDIAPIPE:true, ADSENSE_CLIENT:'', ADSENSE_SLOT:''}, window.PALM_CONFIG || {});
 const $ = s => document.querySelector(s);
 const isMobile = () => matchMedia('(max-width:900px)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -1000,6 +1000,7 @@ function renderReport(data) {
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
   $('#b-insta').onclick = () => makeInsta(data, M);
+  setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
   cr.oninput = () => { S.candor = +cr.value; const y = window.scrollY; renderReport(data); window.scrollTo(0, y); $('#candor').focus(); };
 }
@@ -1556,5 +1557,18 @@ try {
   if (q) { const data = expand(b64d(q)); S.shared = true; S.report = data; S.hand = data.h; renderReport(data); show('result'); }
 } catch (e) { console.warn('공유 링크를 읽지 못했습니다', e); }
 if (CFG.KAKAO_JS_KEY) loadKakao();
+/* ---------- Google AdSense (only when a publisher id is configured, never inside the editor) ---------- */
+function adsInit() {
+  if (!CFG.ADSENSE_CLIENT || window.self !== window.top || adsInit.done) return; adsInit.done = true;
+  const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+  sc.src = `https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${encodeURIComponent(CFG.ADSENSE_CLIENT)}`; document.head.appendChild(sc);
+}
+function adsFill(id) {
+  const box = document.getElementById(id); if (!box || !CFG.ADSENSE_CLIENT || !CFG.ADSENSE_SLOT || box.dataset.filled) return;
+  box.dataset.filled = '1';
+  box.innerHTML = `<small class="ad-lbl">광고</small><ins class="adsbygoogle" style="display:block" data-ad-client="${CFG.ADSENSE_CLIENT}" data-ad-slot="${CFG.ADSENSE_SLOT}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
+  try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
+}
+adsInit(); adsFill('ad-start');
 window.__palm = {S, detect, features, runEngine, makeSample, matchMovie, AREAS, MOVIES};
 }
