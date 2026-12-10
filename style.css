@@ -360,3 +360,12 @@ details.area>summary:focus-visible{outline:3px solid var(--head);outline-offset:
 .mv-acts-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .mv-acts-row .btn{flex:1;min-width:220px}
 .mv-photo{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mute)}
+
+.btn.insta{background:linear-gradient(45deg,#feda75 0%,#fa7e1e 22%,#d62976 50%,#962fbf 78%,#4f5bd5 100%);color:#fff;border:0;font-weight:700;font-size:17px;gap:10px;min-height:56px;box-shadow:0 8px 22px rgba(214,41,118,.35);animation:igpulse 2.4s ease-in-out infinite}
+.btn.insta .ig{width:26px;height:26px;fill:none;stroke:#fff;stroke-width:2}
+.btn.insta[disabled]{opacity:.7;animation:none}
+@keyframes igpulse{0%,100%{transform:scale(1)}50%{transform:scale(1.025)}}
+@media (prefers-reduced-motion:reduce){.btn.insta{animation:none}}
+.mv-acts-row{flex-direction:column-reverse;align-items:stretch}
+.mv-acts-row .btn.insta{width:100%}
+.mv-photo{justify-content:center}
