@@ -74,12 +74,13 @@
         <div class="stage" id="stage"><canvas id="cv"></canvas>
           <div class="draw-banner" id="draw-banner" hidden><span id="draw-msg">손가락으로 선을 따라 그어 주세요</span><button type="button" class="btn sm" id="b-draw-cancel">취소</button></div>
           <div class="fab" role="toolbar" aria-label="사진 도구">
+            <button type="button" id="b-zoom" class="zoom-btn" aria-label="확대 해제" title="확대 해제" hidden>1×</button>
             <button type="button" id="b-undo" aria-label="되돌리기" title="되돌리기" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button>
             <button type="button" id="b-redetect" aria-label="손바닥 위치 다시 맞추기" title="손바닥 위치 다시 맞추기"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
             <button type="button" id="b-rotate" aria-label="사진 회전" title="사진 회전"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="11" height="11" rx="1.5"/><path d="M10 4h3a6 6 0 0 1 6 6v1M17 9l2 2 2-2"/></svg></button>
             <button type="button" id="b-grid" aria-label="측정 격자" title="측정 격자" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9.3h16M4 14.6h16"/></svg></button>
           </div>
-          <p class="hint" id="hint">점을 끌어 선을 맞추고, 선을 눌러 고르세요</p>
+          <p class="hint" id="hint">두 손가락으로 벌려 확대할 수 있어요</p>
         </div>
       </div>
       <aside class="panel">

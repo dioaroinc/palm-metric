@@ -609,7 +609,7 @@ function setFramePts(A, B, C) { const mid = [(A[0] + B[0]) / 2, (A[1] + B[1]) / 
 
 /* ---------- editor ---------- */
 const cv = $('#cv'), ctx = cv.getContext('2d');
-let view = {s:1, w:0, h:0, dpr:1};
+let view = {s:1, w:0, h:0, dpr:1, z:1, tx:0, ty:0};
 function fitCanvas() {
   if (!S.photo || $('#s-edit').hidden) return;
   const wrap = $('#stage'), maxH = Math.max(320, window.innerHeight * 0.72);
@@ -619,11 +619,18 @@ function fitCanvas() {
   wrap.style.width = w + 'px'; wrap.style.margin = mob ? '0' : '0 auto';
   const dpr = Math.min(2.5, window.devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(w * ar * dpr); cv.style.height = (w * ar) + 'px';
-  view = {s:w, w, h:w * ar, dpr};
+  view = {s:w, w, h:w * ar, dpr, z:1, tx:0, ty:0}; updZoomBtn();
   draw();
 }
-const toScr = p => [p[0] * view.s, p[1] * view.s];
-const toNorm = p => [p[0] / view.s, p[1] / view.s];
+const toScr = p => [p[0] * view.s * view.z + view.tx, p[1] * view.s * view.z + view.ty];
+const toNorm = p => [(p[0] - view.tx) / (view.s * view.z), (p[1] - view.ty) / (view.s * view.z)];
+function setZoom(z, cx, cy) {
+  z = clamp(z, 1, 5); const k = z / view.z;
+  view.tx = clamp(cx - (cx - view.tx) * k, view.w - view.w * z, 0); view.ty = clamp(cy - (cy - view.ty) * k, view.h - view.h * z, 0); view.z = z;
+  updZoomBtn();
+}
+function panBy(dx, dy) { view.tx = clamp(view.tx + dx, view.w - view.w * view.z, 0); view.ty = clamp(view.ty + dy, view.h - view.h * view.z, 0); }
+function updZoomBtn() { const b = $('#b-zoom'); if (b) { b.hidden = view.z <= 1.01; b.textContent = `${view.z.toFixed(1)}×`; } }
 function drawFrameMode(g, hl) {
   const f = S.frame, P = q => toScr(fromUV(f, q)), c = [P([0, 0]), P([1, 0]), P([1, 1]), P([0, 1])];
   g.save();
@@ -642,7 +649,7 @@ function drawFrameMode(g, hl) {
   g.restore();
 }
 function drawScene(g, hl) {
-  g.drawImage(S.photo, 0, 0, view.w, view.h);
+  g.drawImage(S.photo, view.tx, view.ty, view.w * view.z, view.h * view.z);
   if (S.mode === 'frame') { drawFrameMode(g, hl); return; }
   if (S.grid && S.frame) {
     const f = S.frame, P = q => toScr(fromUV(f, q));
@@ -682,26 +689,49 @@ function draw(loupeAt) {
 }
 const snap = () => JSON.stringify(S.lines);
 function pushUndo() { S.undo.push(snap()); if (S.undo.length > 40) S.undo.shift(); $('#b-undo').disabled = false; }
-let drag = null, stroke = null;
+let drag = null, stroke = null, pinch = null, pan = null;
+const ptrs = new Map();
 function evPt(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+function startPinch() {
+  const [a, b] = [...ptrs.values()];
+  if (drag && drag.t && S.undo.length) { S.lines = JSON.parse(S.undo.pop()); $('#b-undo').disabled = !S.undo.length; }
+  drag = null; stroke = null; pan = null;
+  pinch = {d0:dist(a, b) || 1, z0:view.z, m0:[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], tx0:view.tx, ty0:view.ty};
+  draw();
+}
 cv.addEventListener('pointerdown', e => {
   if (!S.photo) return; $('#hint').classList.add('off'); const p = evPt(e); cv.setPointerCapture(e.pointerId);
+  ptrs.set(e.pointerId, p);
+  if (ptrs.size === 2) { startPinch(); return; }
+  if (ptrs.size > 2) return;
   if (S.mode === 'draw') { stroke = [p]; draw(); return; }
   if (S.mode === 'frame') {
     const fp = framePts(S.frame).map(toScr); let hit = -1, bd = 34;
     fp.forEach((q, i) => { const d = dist(q, p); if (d < bd) { bd = d; hit = i; } });
     if (hit < 0) { const q = toUV(S.frame, toNorm(p)); if (q[0] > 0 && q[0] < 1 && q[1] > 0 && q[1] < 1) hit = 3; }
+    if (hit === 3 && view.z > 1.01) hit = -1;
     if (hit >= 0) { drag = {frame:hit, start:p, pts:framePts(S.frame)}; draw(hit < 3 ? p : null); }
+    else if (view.z > 1.01) pan = {last:p, moved:false};
     return;
   }
   const order = S.sel ? [S.sel, ...ORDER.filter(t => t !== S.sel)] : ORDER;
   for (const t of order) { const L = S.lines[t]; if (!L) continue; for (let i = 0; i < L.pts.length; i++) if (dist(toScr(L.pts[i]), p) < 22) { S.sel = t; S.selPt = i; pushUndo(); drag = {t, i}; renderPanel(); draw(p); return; } }
   let best = null, bd = 16;
   for (const t of ORDER) { const L = S.lines[t]; if (!L) continue; const d = distToPoly(p, spline(L.pts.map(toScr), 10)); if (d < bd) { bd = d; best = t; } }
-  S.sel = best; S.selPt = -1; renderPanel(); draw();
+  if (best) { S.sel = best; S.selPt = -1; renderPanel(); draw(); return; }
+  pan = {last:p, moved:false, start:p};
 });
 cv.addEventListener('pointermove', e => {
   const p = evPt(e);
+  if (ptrs.has(e.pointerId)) ptrs.set(e.pointerId, p);
+  if (pinch) {
+    if (ptrs.size < 2) return;
+    const [a, b] = [...ptrs.values()], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const z = clamp(pinch.z0 * dist(a, b) / pinch.d0, 1, 5), px = (pinch.m0[0] - pinch.tx0) / pinch.z0, py = (pinch.m0[1] - pinch.ty0) / pinch.z0;
+    view.z = z; view.tx = clamp(m[0] - px * z, view.w - view.w * z, 0); view.ty = clamp(m[1] - py * z, view.h - view.h * z, 0);
+    updZoomBtn(); draw(); return;
+  }
+  if (pan) { if (dist(p, pan.start || pan.last) > 6) pan.moved = true; if (view.z > 1.01) { panBy(p[0] - pan.last[0], p[1] - pan.last[1]); draw(); } pan.last = p; return; }
   if (stroke) { stroke.push(p); draw(); return; }
   if (!drag) return;
   if (drag.frame != null) {
@@ -712,7 +742,10 @@ cv.addEventListener('pointermove', e => {
   const L = S.lines[drag.t]; L.pts[drag.i] = toNorm([clamp(p[0], 0, view.w), clamp(p[1], 0, view.h)]); L.edited = true;
   draw(p); renderInsp(); renderSelbar();
 });
-const endPtr = () => {
+const endPtr = e => {
+  ptrs.delete(e.pointerId);
+  if (pinch) { if (ptrs.size < 2) { pinch = null; const rest = [...ptrs.values()][0]; if (rest) pan = {last:rest, moved:true}; } return; }
+  if (pan) { const tapEmpty = !pan.moved && S.mode === 'edit'; pan = null; if (tapEmpty) { S.sel = null; S.selPt = -1; renderPanel(); draw(); } return; }
   if (stroke) {
     const st = stroke; stroke = null;
     if (st.length > 4 && arcLen(st) > 30 && S.drawType) {
@@ -725,6 +758,10 @@ const endPtr = () => {
   if (drag) { const fr = drag.frame != null; drag = null; draw(); if (!fr) renderPanel(); }
 };
 cv.addEventListener('pointerup', endPtr); cv.addEventListener('pointercancel', endPtr);
+cv.addEventListener('wheel', e => { if (!S.photo) return; e.preventDefault(); const p = evPt(e); setZoom(view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), p[0], p[1]); draw(); }, {passive:false});
+$('#stage').addEventListener('gesturestart', e => e.preventDefault());
+cv.addEventListener('dblclick', e => { const p = evPt(e); setZoom(view.z > 1.01 ? 1 : 2.5, p[0], p[1]); draw(); });
+$('#b-zoom').onclick = () => { setZoom(1, 0, 0); draw(); };
 
 function lineMetrics(t) {
   if (!S.lines[t] || !S.frame) return null;
@@ -737,7 +774,7 @@ function renderPanel() {
   $('#s-edit').classList.toggle('frame-mode', fm);
   $('#edit-title').textContent = fm ? '손바닥 위치를 맞춰 주세요' : '선이 맞는지 확인해 주세요';
   $('#b-analyze').textContent = fm ? '이 위치로 손금 찾기' : '분석 시작';
-  $('#hint').textContent = fm ? '노란 점을 끌어 손바닥에 맞추세요' : '점을 끌어 선을 맞추고, 선을 눌러 고르세요';
+  $('#hint').textContent = fm ? '노란 점을 끌어 손바닥에 맞추세요 · 두 손가락으로 확대' : '점을 끌어 선을 맞추세요 · 두 손가락으로 확대';
   $('#hint').classList.remove('off');
   if (fm) {
     ch.innerHTML = '';
@@ -808,7 +845,7 @@ function snapshotImage() {
   const full = Math.min(1200, S.photo.width), fh = S.photo.height * full / S.photo.width, c0 = document.createElement('canvas');
   c0.width = full; c0.height = Math.round(fh);
   const g0 = c0.getContext('2d'), keep = {...view}, ks = S.sel, kg = S.grid;
-  view = {s:full, w:full, h:c0.height, dpr:1}; S.sel = null; S.grid = false;
+  view = {s:full, w:full, h:c0.height, dpr:1, z:1, tx:0, ty:0}; S.sel = null; S.grid = false;
   drawScene(g0); view = keep; S.sel = ks; S.grid = kg;
   // crop around the palm and the drawn lines
   const pts = [];
@@ -1013,9 +1050,9 @@ function frameDiagram() {
 function handOutline(mirror, opts = {}) {
   const cap = (x, y, a, len, w) => `<rect x="${-w / 2}" y="${-len}" width="${w}" height="${len + 24}" rx="${w / 2}" transform="translate(${x} ${y}) rotate(${a})"/>`;
   const shapes = `<rect x="68" y="168" width="164" height="166" rx="52"/><rect x="104" y="300" width="92" height="80" rx="12"/>` +
-    cap(88, 196, -24, 112, 34) + cap(126, 180, -9, 146, 38) + cap(166, 174, 4, 158, 40) + cap(206, 184, 17, 136, 38) + cap(222, 276, 52, 112, 46);
+    cap(84, 200, -38, 112, 34) + cap(122, 180, -15, 146, 38) + cap(166, 172, 5, 158, 40) + cap(210, 186, 25, 136, 38) + cap(226, 280, 60, 104, 46);
   const id = 'ho' + Math.random().toString(36).slice(2, 7), col = opts.color || 'currentColor';
-  return `<svg viewBox="-14 0 334 390" xmlns="http://www.w3.org/2000/svg"><defs><filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feMorphology in="SourceAlpha" operator="dilate" radius="${opts.stroke || 2.5}" result="d"/><feComposite in="d" in2="SourceAlpha" operator="out" result="o"/><feFlood flood-color="${col}"/><feComposite in2="o" operator="in"/></filter></defs>` +
+  return `<svg viewBox="-40 0 380 390" xmlns="http://www.w3.org/2000/svg"><defs><filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feMorphology in="SourceAlpha" operator="dilate" radius="${opts.stroke || 2.5}" result="d"/><feComposite in="d" in2="SourceAlpha" operator="out" result="o"/><feFlood flood-color="${col}"/><feComposite in2="o" operator="in"/></filter></defs>` +
     `<g transform="${mirror ? 'translate(300 0) scale(-1 1)' : ''}"><g fill="${col}" opacity="${opts.fill ?? 0.12}">${shapes}</g><g filter="url(#${id})" fill="#000"${opts.dash ? ' stroke-dasharray="6 6"' : ''}>${shapes}</g></g></svg>`;
 }
 const GUIDE = [
