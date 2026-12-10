@@ -5,6 +5,15 @@ const $ = s => document.querySelector(s);
 const isMobile = () => matchMedia('(max-width:900px)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+const LANG = (document.documentElement.lang || 'ko').slice(0, 2);
+const CJK = LANG === 'ja' || LANG === 'zh', LATIN = LANG === 'en' || LANG === 'es';
+const SP = CJK ? '' : ' ', CM = CJK ? '、' : ', ', ST = CJK ? '。' : '.';
+// joins a connector ("Also, ") and a sentence; in English/Spanish the sentence's first letter drops to lower case
+const pre = (c, t) => !c ? t : c + (LATIN && /^[A-ZÁÉÍÓÚÑ][a-záéíóúñ ]/.test(t) && !/^I /.test(t) ? t[0].toLowerCase() + t.slice(1) : t);
+const LANGS = [['ko', '한국어'], ['en', 'English'], ['ja', '日本語'], ['zh', '中文'], ['es', 'Español']];
+const MOVIE_ON = true;
+// short line name for labels drawn on the photo ("Línea del corazón" -> "Corazón")
+const lname = t => LANG === 'es' ? LT[t].name.replace(/^Línea de(l| la) /, '').replace(/^./, c => c.toUpperCase()) : LANG === 'en' ? LT[t].name.replace(/ line$/, '') : LT[t].name;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const median = a => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[b.length >> 1]; };
 const pct = (a, p) => { if (!a.length) return 0; const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(p * b.length))]; };
@@ -721,9 +730,9 @@ function drawScene(g, hl) {
     g.strokeStyle = LT[t].color; g.lineWidth = snap ? 3.5 : sel ? 2.2 : 1.8; g.globalAlpha = snap ? 1 : sel ? 0.85 : 0.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.globalAlpha = 1;
     if (sel && hl !== 'nohandles' && !snap) L.pts.forEach((p, i) => { const q = toScr(p); g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 11 : 9, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.18)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = LT[t].color; g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 13 : 11, 0, Math.PI * 2); g.stroke(); });
     const e = toScr(L.pts[L.pts.length - 1]);
-    const fs = Math.max(12, Math.round(view.w / 34)); g.font = `700 ${fs}px "IBM Plex Sans KR",sans-serif`; const tw = g.measureText(LT[t].name).width;
+    const fs = Math.max(12, Math.round(view.w / 34)); g.font = `700 ${fs}px "IBM Plex Sans KR",sans-serif`; const nm = lname(t), tw = g.measureText(nm).width;
     const lx = clamp(e[0] + 8, 2, view.w - tw - 12), ly = clamp(e[1] - 10, 14, view.h - 6);
-    g.fillStyle = 'rgba(17,17,17,.78)'; g.beginPath(); g.roundRect(lx - 4, ly - fs - 1, tw + 8, fs + 6, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(LT[t].name, lx, ly);
+    g.fillStyle = 'rgba(17,17,17,.78)'; g.beginPath(); g.roundRect(lx - 4, ly - fs - 1, tw + 8, fs + 6, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(nm, lx, ly);
   }
   if (stroke && stroke.length > 1) { g.strokeStyle = S.drawType ? LT[S.drawType].color : '#fff'; g.lineWidth = 4; g.beginPath(); stroke.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }
 }
@@ -995,11 +1004,11 @@ function renderReport(data) {
   </div>
   <div class="band"><div class="area-list">${areaHTML}</div></div>
   <div class="band"><section class="story"><h2>종합 해석</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>
-  <div class="band">${movieHTML(M, data)}</div>
+  ${MOVIE_ON ? `<div class="band">${movieHTML(M, data)}</div>` : ''}
   <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 성별에 따라 손을 고르는 전통 방식(남좌여우) 대신, 주로 쓰는 손을 지금의 모습으로 보는 현대 수상학의 기준을 따릅니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
-  $('#b-insta').onclick = () => makeInsta(data, M);
+  if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
   setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
   cr.oninput = () => { S.candor = +cr.value; const y = window.scrollY; renderReport(data); window.scrollTo(0, y); $('#candor').focus(); };
@@ -1309,9 +1318,9 @@ function movieHTML(M, data) {
   const why = t.why.length ? `${t.why.join('과 ')} 지수가 높은 점이 이 인물의 이야기와 닮았어요.` : '여러 영역이 고르게 나온 점이 이 인물의 이야기와 닮았어요.';
   return `<section class="movie"><h2>내 손금이 영화라면</h2>
     <div class="mv-card"><small>일치도 ${t.pct}%</small><b class="mv-name">${esc(m.actor)} <small>(${esc(m.name)})</small></b><span class="mv-film">「${esc(m.film)}」(${m.y}) 주인공</span><p class="mv-log">${esc(m.log)}</p></div>
-    <p class="mv-why">${esc(why)}${t.fit.length ? ` 손금에서도 ${t.fit.map(([k, v]) => featName(k, v)).join(', ')}이 이야기의 흐름과 맞아요.` : ''}</p>
+    <p class="mv-why">${esc(why)}${t.fit.length ? ` 손금에서도 ${t.fit.map(([k, v]) => featName(k, v)).join(CM)}이 이야기의 흐름과 맞아요.` : ''}</p>
     <ol class="mv-acts">${['초년 · 1막', '중년 · 2막', '말년 · 3막'].map((h, i) => `<li><b>${h}</b><span>${esc(m.acts[i])}</span></li>`).join('')}</ol>
-    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.actor)}(${esc(r.m.name)}, 「${esc(r.m.film)}」, ${r.pct}%)`).join(', ')}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
+    <p class="cap">비슷한 주인공: ${M.runners.map(r => `${esc(r.m.actor)}(${esc(r.m.name)}, 「${esc(r.m.film)}」, ${r.pct}%)`).join(CM)}. 영역 지수와 손금 특징을 인물별 기준표에 대어 본 재미용 비교예요.</p>
     <div class="mv-share"><img id="mv-img" alt="인스타그램 스토리용 손금 영화 카드" hidden><div class="mv-acts-row">
       ${data.img ? `<label class="mv-photo"><input type="checkbox" id="mv-photo" checked> 내 손 사진 넣기</label>` : ''}
       <button type="button" class="btn insta" id="b-insta"><svg class="ig" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5.2"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.3" cy="6.7" r="1.1" fill="#fff" stroke="none"/></svg><span>인스타 스토리에 올리기</span></button></div></div>
@@ -1327,7 +1336,7 @@ function featName(k, v) {
 async function movieCard(data, M, withPhoto) {
   try { await document.fonts.ready; } catch (e) {}
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const F0 = '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif', font = (w, s) => { g.font = `${w} ${s}px ${F0}`; };
+  const F0 = (LANG === 'ja' ? '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",' : LANG === 'zh' ? '"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",' : '') + '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif', font = (w, s) => { g.font = `${w} ${s}px ${F0}`; };
   g.fillStyle = '#121212'; g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2; for (let x = 0; x <= W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   const t = M.top, m = t.m, L = 90;
@@ -1341,7 +1350,7 @@ async function movieCard(data, M, withPhoto) {
     font(700, big * 0.5); g.fillStyle = '#fff'; g.fillText(role, L + w1, 430 + T0);
   }
   font(500, 44); g.fillStyle = '#fff'; g.fillText(`「${m.film}」(${m.y}) 주인공`, L, 505 + T0);
-  const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = txt.split(' '); let line = '', n = 0; for (const w of words) { const tst = line ? line + ' ' + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; if (++n >= max - 1) {} } else line = tst; } g.fillText(line, x, y); return y + lh; };
+  const wrap = (txt, x, y, maxW, lh, max = 3) => { const words = CJK ? Array.from(txt) : txt.split(' '), J = CJK ? '' : ' '; let line = '', n = 0; for (const w of words) { const tst = line ? line + J + w : w; if (g.measureText(tst).width > maxW && line) { g.fillText(line, x, y); y += lh; line = w; if (++n >= max - 1) {} } else line = tst; } g.fillText(line, x, y); return y + lh; };
   font(400, 40); g.fillStyle = '#d6d6d2'; let y = wrap(m.log, L, 585 + T0, W - L * 2, 58);
   // match badge
   font(700, 34); const bt = `일치도 ${t.pct}%`, bw = g.measureText(bt).width + 48; g.fillStyle = '#ffe600'; g.beginPath(); g.roundRect(L, y - 10, bw, 64, 32); g.fill(); g.fillStyle = '#111'; g.fillText(bt, L + 24, y + 34);
@@ -1406,25 +1415,25 @@ function narrate(E, F, V, data) {
     const out = []; let posN = 0, cauN = 0, before = 0;
     for (const it of items) {
       let t = it.text;
-      if (it.r.t === 'p') { if (posN > 0) t = ['또 ', '여기에 ', '그리고 '][Math.min(2, posN - 1)] + t; posN++; }
-      else if (it.r.t === 'c') { if (before && cauN === 0) t = '다만 ' + t; else if (cauN > 0) t = '또한 ' + t; cauN++; }
-      if (!out.length && lead) t = lead + ' ' + t;
+      if (it.r.t === 'p') { if (posN > 0) t = pre(['또 ', '여기에 ', '그리고 '][Math.min(2, posN - 1)], t); posN++; }
+      else if (it.r.t === 'c') { if (before && cauN === 0) t = pre('다만 ', t); else if (cauN > 0) t = pre('또한 ', t); cauN++; }
+      if (!out.length && lead) t = pre(lead + SP, t);
       out.push(t); before++;
-      if (it.r.adv) out.push((it.r.t === 'c' ? '이럴 땐 ' : '') + it.r.adv);
+      if (it.r.adv) out.push(pre(it.r.t === 'c' ? '이럴 땐 ' : '', it.r.adv));
     }
-    return out.join(' ');
+    return out.join(SP);
   };
   const allOf = ids => ids.flatMap(id => (A[id].byP.all || []));
   const perOf = p => AREAS.flatMap(x => A[x.id].byP[p] || []);
   const paras = [];
   const lines = ['life', 'head', 'heart', 'fate'].filter(t => V[t]).map(t => LT[t].name);
-  paras.push(['한눈에 보기', `${shape.name} 손(${shape.desc})에서 ${lines.join(', ')}을 측정했어요. 한마디로 줄이면 ${E.tags.length ? E.tags.map(t => `‘${t}’`).join(', ') + '의 손' : '균형 잡힌 손'}이에요. ${(() => { const r = AREAS.map(x => [x.name, A[x.id].score]).sort((a, b) => b[1] - a[1]); return `지수가 가장 높은 영역은 ${r[0][0]}(${r[0][1]}), ${r[1][0]}(${r[1][1]})이고, 상대적으로 낮은 영역은 ${r[r.length - 1][0]}(${r[r.length - 1][1]})이에요`; })()}.`]);
+  paras.push(['한눈에 보기', `${shape.name} 손(${shape.desc})에서 ${lines.join(CM)}을 측정했어요. 한마디로 줄이면 ${E.tags.length ? E.tags.map(t => LANG === 'ja' ? `「${t}」` : LANG === 'zh' ? `“${t}”` : `‘${t}’`).join(CM) + '의 손' : '균형 잡힌 손'}이에요. ${(() => { const r = AREAS.map(x => [x.name, A[x.id].score]).sort((a, b) => b[1] - a[1]); return `지수가 가장 높은 영역은 ${r[0][0]}(${r[0][1]}), ${r[1][0]}(${r[1][1]})이고, 상대적으로 낮은 영역은 ${r[r.length - 1][0]}(${r[r.length - 1][1]})이에요`; })()}.`]);
   const groups = [['성격과 사고방식', ['mind']], ['일과 재물', ['work', 'money']], ['사람과 관계', ['love']], ['체력과 생활의 변화', ['energy', 'change']]];
   for (const [title, ids] of groups) { const t = join(allOf(ids)); if (t) paras.push([title, t]); }
   const flow = [['early', '20대까지는'], ['mid', '30~40대에는'], ['late', '50대 이후에는']].map(([p, lead]) => { return join(perOf(p), lead); }).filter(Boolean);
-  if (flow.length) paras.push(['시기별 흐름', flow.join(' ')]);
-  const advs = AREAS.flatMap(x => Object.values(A[x.id].byP).flat()).filter(it => it.r.adv).sort((a, b) => a.r.s - b.r.s).slice(0, 3).map(it => it.r.adv.replace(/\.$/, ''));
-  paras.push(['정리하면', `${advs.length ? `지금 바로 해 볼 만한 것은 ${advs.length}가지예요. ${advs.map((a, i) => `${['첫째', '둘째', '셋째'][i]}, ${a}.`).join(' ')} ` : ''}손금은 정해진 운명이 아니라 지금의 경향을 보여 주는 지도예요. 같은 손도 습관과 선택에 따라 달라지니, 강점은 더 쓰고 약점은 위의 방법으로 다뤄 보세요.`]);
+  if (flow.length) paras.push(['시기별 흐름', flow.join(SP)]);
+  const advs = AREAS.flatMap(x => Object.values(A[x.id].byP).flat()).filter(it => it.r.adv).sort((a, b) => a.r.s - b.r.s).slice(0, 3).map(it => it.r.adv.replace(/[.。]$/, ''));
+  paras.push(['정리하면', `${advs.length ? `지금 바로 해 볼 만한 것은 ${advs.length}가지예요. ${advs.map((a, i) => `${pre(['첫째', '둘째', '셋째'][i] + (LANG === 'zh' ? '，' : CM), a)}${ST}`).join(SP)}${SP}` : ''}손금은 정해진 운명이 아니라 지금의 경향을 보여 주는 지도예요. 같은 손도 습관과 선택에 따라 달라지니, 강점은 더 쓰고 약점은 위의 방법으로 다뤄 보세요.`]);
   return paras;
 }
 
@@ -1466,7 +1475,7 @@ function loadKakao() {
 }
 $('#b-kakao').onclick = async () => {
   const data = S.report; if (!data) return;
-  const ok = await loadKakao();
+  const ok = LANG === 'ko' && await loadKakao();
   if (ok && window.Kakao && window.Kakao.Share) {
     const url = shareURL(data), base = CFG.SITE_URL || (location.origin + location.pathname);
     try {
@@ -1477,16 +1486,30 @@ $('#b-kakao').onclick = async () => {
   if (!isPreview() && navigator.share) { try { await navigator.share({title:'손금 측정 리포트', text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copyText(shareText(data, !isPreview()), CFG.KAKAO_JS_KEY ? '카카오톡을 열 수 없어 내용을 복사했어요.' : '카카오 연결 전이라 리포트 내용을 복사했어요. 카톡에 붙여 넣어 주세요.');
 };
+// outside Korea KakaoTalk is rare: the same button becomes a plain share button (Web Share, else copy)
+if (LANG !== 'ko') { const k = $('#b-kakao'); k.classList.remove('kakao'); k.querySelector('svg').innerHTML = '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>'; }
 $('#b-copy').onclick = () => { const data = S.report; if (!data) return; if (isPreview()) copyText(shareText(data, false), '미리보기에서는 링크 대신 리포트 요약을 복사했어요.'); else copyText(shareURL(data), '링크를 복사했어요.'); };
 $('#b-modal-close').onclick = () => { $('#modal').hidden = true; };
 function restart() {
-  S.openAreas = null; S.photo = null; S.lines = {}; S.report = null; S.shared = false; S.sel = null; S.undo = []; S.candor = 6;
+  S.openAreas = null; S.photo = null; S.lines = {}; S.report = null; S.shared = false; S.sel = null; S.undo = []; S.candor = 3;
   $('#f-cam').value = ''; $('#f-pick').value = '';
   if (location.search.includes('r=')) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
   show('start');
 }
 $('#b-restart').onclick = restart;
 $('#brand').onclick = e => { e.preventDefault(); restart(); };
+
+/* ---------- language switcher: /, /en/, /ja/, /zh/, /es/ ---------- */
+(() => {
+  const sel = $('#lang-sel'); if (!sel) return;
+  sel.innerHTML = LANGS.map(([c, n]) => `<option value="${c}"${c === LANG ? ' selected' : ''}>${n}</option>`).join('');
+  $('#lang-cur').textContent = LANG.toUpperCase();
+  sel.onchange = () => {
+    const c = sel.value; try { localStorage.setItem('palm.lang', c); } catch (e) {}
+    const root = location.pathname.replace(/index\.html$/, '').replace(/(en|ja|zh|es)\/$/, '');
+    location.href = root + (c === 'ko' ? '' : c + '/');
+  };
+})();
 
 
 /* ---------- capture guide & live camera ---------- */

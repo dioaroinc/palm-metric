@@ -390,3 +390,17 @@ details.area>summary:focus-visible{outline:3px solid var(--head);outline-offset:
 .ad-slot:empty{display:none}
 .ad-lbl{display:block;font-size:11px;color:var(--mute);margin-bottom:4px}
 .band:has(> .ad-slot:empty){display:none}
+
+/* language menu */
+.lang{position:relative;display:inline-flex;align-items:center;gap:4px;margin-left:auto;padding:4px 8px;border:1px solid var(--line);border-radius:99px;font-size:12px;font-weight:500;color:var(--ink);cursor:pointer;flex:none}
+.lang svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6}
+.lang select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+.top .steps{margin-left:auto}
+.top .steps + .lang{margin-left:0}
+/* Japanese and Chinese have no spaces: let lines break between characters */
+html:lang(ja) body{word-break:normal;line-break:strict;font-family:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,sans-serif}
+html:lang(zh-Hans) body{word-break:normal;line-break:strict;font-family:system-ui,-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif}
+html:lang(en) body,html:lang(es) body{word-break:normal;overflow-wrap:break-word}
+.brand,.steps li{white-space:nowrap}
+@media (max-width:420px){.steps li:not(.on){display:none}.top{gap:8px}}
+html:lang(en) .actions .btn,html:lang(es) .actions .btn{white-space:normal;line-height:1.15;font-size:14px;padding:0 6px;min-width:0}

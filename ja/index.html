@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<script>
+/* root page only: pick the language once (?lang= > saved choice > browser), then move to /en/ /ja/ /zh/ /es/ */
+(function(){var h=document.documentElement;if(h.lang!=='ko'||/bot|crawl|spider|slurp|mediapartners|adsbot|lighthouse/i.test(navigator.userAgent))return;
+var L=['en','ja','zh','es'],q=new URLSearchParams(location.search),p=q.get('lang'),s=null;try{s=localStorage.getItem('palm.lang')}catch(e){}
+if(p){try{localStorage.setItem('palm.lang',p)}catch(e){}}var c=p||s;
+if(!c){var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||''];for(var i=0;i<n.length;i++){var x=String(n[i]).toLowerCase().slice(0,2);if(x==='ko'||L.indexOf(x)>=0){c=x;break}}c=c||'en'}
+if(L.indexOf(c)>=0){q.delete('lang');var r=q.toString();location.replace(location.pathname.replace(/index\.html$/,'')+c+'/'+(r?'?'+r:'')+location.hash)}})();
+</script>
+<title>手相測定</title>
+<meta name="claude:search" content="手のひらの写真を撮るかアップロードすると、生命線・頭脳線・感情線・運命線を自動で見つけて写真の上に描き、ユーザーが線を直したあと、長さ・曲率・傾きの測定値から解釈レポートを作る手相分析ウェブアプリです。白地の実験レポートのように測定値、基準区間、領域別の指数バーを表示し、共有ボタンと最初からボタンがあります。">
+<meta name="description" content="手のひらの写真1枚で手相を測定し、測定値に一定のルールを当てはめて解釈します。">
+<meta property="og:title" content="手相測定レポート">
+<meta property="og:description" content="写真1枚で手相の長さ・曲率・傾きを測定して解釈します。">
+<meta property="og:image" content="https://palm.databasedtalk.com/og.png">
+<meta property="og:url" content="https://palm.databasedtalk.com/ja/">
+<link rel="alternate" hreflang="ko" href="https://palm.databasedtalk.com/">
+<link rel="alternate" hreflang="en" href="https://palm.databasedtalk.com/en/">
+<link rel="alternate" hreflang="ja" href="https://palm.databasedtalk.com/ja/">
+<link rel="alternate" hreflang="zh-Hans" href="https://palm.databasedtalk.com/zh/">
+<link rel="alternate" hreflang="es" href="https://palm.databasedtalk.com/es/">
+<link rel="alternate" hreflang="x-default" href="https://palm.databasedtalk.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../style.css?v=17">
+<meta name="google-adsense-account" content="ca-pub-5172329624937186">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5172329624937186" crossorigin="anonymous"></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" id="brand"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L4 4 M4 20 L20 20" /><path d="M7 16 C10 15 12 11 18 7" class="b-acc"/></svg>手相測定</a>
+  <ol class="steps" id="steps" aria-label="進行ステップ">
+    <li data-s="start">撮影</li><li data-s="edit">線の確認</li><li data-s="result">レポート</li>
+  </ol>
+  <label class="lang" title="Language"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg><span id="lang-cur">KO</span><select id="lang-sel" aria-label="Language"><option value="ko">한국어</option></select></label>
+</header>
+
+<main>
+<!-- 1. 촬영 -->
+<section id="s-start" class="screen">
+  <div class="band hero">
+    <div class="hero-text">
+      <h1>手のひらの写真1枚で<br>手相を測定します</h1>
+      <p class="lead">線の長さ・曲率・傾きを手のひらの幅を基準に測り、決まったルールで解釈します。同じ手相なら、いつも同じ結果になります。</p>
+      <div class="field">
+        <span class="lbl" id="hand-lbl">利き手</span>
+        <div class="seg" role="radiogroup" aria-labelledby="hand-lbl" id="hand-seg">
+          <button type="button" role="radio" aria-checked="true" data-v="R">右手</button>
+          <button type="button" role="radio" aria-checked="false" data-v="L">左手</button>
+        </div>
+        <p class="field-note">利き手を撮ってください。性別に関係なく、利き手に今の自分が表れると考えます。</p>
+      </div>
+      <div class="cta">
+        <button type="button" class="btn primary" id="b-cam"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>カメラで撮影</button>
+        <div class="cta2"><label class="btn" for="f-pick">アルバムから選ぶ</label><button type="button" class="btn" id="b-sample">サンプルで体験</button></div>
+        <input type="file" id="f-cam" accept="image/*" capture="environment" hidden>
+        <input type="file" id="f-pick" accept="image/*" hidden>
+      </div>
+      <p class="err" id="start-err" role="alert" hidden></p>
+    </div>
+    <figure class="hero-fig" id="hero-fig" aria-label="手相測定のサンプル図面"></figure>
+  </div>
+  <div class="band tips">
+    <h2>きれいに撮るコツ</h2>
+    <ul class="tip-list" id="tip-list"></ul>
+    <p class="note">写真はこの端末の中だけで処理され、どこにも送信・保存されません。</p>
+  </div>
+  <div class="ad-slot" id="ad-start"></div>
+  <footer class="site-foot"><a href="../guide/">手相ガイド（韓国語）</a><a href="../guide/method.html">測定方法（韓国語）</a><a href="privacy.html">プライバシーポリシー</a><span>© databasedtalk</span></footer>
+</section>
+
+<!-- 처리 중 -->
+<section id="s-busy" class="screen" hidden>
+  <div class="band busy">
+    <h2 id="busy-title">手相を探しています</h2>
+    <ol class="proc" id="proc"></ol>
+  </div>
+</section>
+
+<!-- 2. 선 확인 -->
+<section id="s-edit" class="screen" hidden>
+  <div class="band edit">
+    <div class="edit-head">
+      <h2 id="edit-title">線が合っているか確認してください</h2>
+      <p class="sub" id="edit-sub">点をドラッグして位置を直し、線をタップして選んでください。</p>
+    </div>
+    <div class="edit-grid">
+      <div class="stage-wrap">
+        <div class="stage" id="stage"><canvas id="cv"></canvas>
+          <div class="draw-banner" id="draw-banner" hidden><span id="draw-msg">指で線をなぞってください</span><button type="button" class="btn sm" id="b-draw-cancel">キャンセル</button></div>
+          <div class="fab" role="toolbar" aria-label="写真ツール">
+            <button type="button" id="b-zoom" class="zoom-btn" aria-label="拡大を解除" title="拡大を解除" hidden>1×</button>
+            <button type="button" id="b-undo" aria-label="元に戻す" title="元に戻す" disabled><svg viewBox="0 0 24 24"><path d="M9 7 4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3"/></svg></button>
+            <button type="button" id="b-redetect" aria-label="手のひらの位置を合わせ直す" title="手のひらの位置を合わせ直す"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></button>
+            <button type="button" id="b-rotate" aria-label="写真を回転" title="写真を回転"><svg viewBox="0 0 24 24"><rect x="4" y="9" width="11" height="11" rx="1.5"/><path d="M10 4h3a6 6 0 0 1 6 6v1M17 9l2 2 2-2"/></svg></button>
+            <button type="button" id="b-peek" class="peek" aria-label="押している間は線を隠す" title="押している間は線を隠す" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+            <button type="button" id="b-grid" aria-label="測定グリッド" title="測定グリッド" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM9.3 4v16M14.6 4v16M4 9.3h16M4 14.6h16"/></svg></button>
+          </div>
+          <p class="hint" id="hint">点をドラッグして線を合わせてください</p>
+        </div>
+      </div>
+      <aside class="panel">
+        <div class="chips" id="chips" role="listbox" aria-label="線のリスト"></div>
+        <div class="selbar" id="selbar"></div>
+        <div class="sheet" id="sheet" data-mode="line">
+          <div class="sheet-bg" id="sheet-bg"></div>
+          <div class="sheet-box" role="dialog" aria-label="詳細設定">
+            <div class="sheet-h"><b id="sheet-t">詳細設定</b><button type="button" class="btn sm" id="b-sheet-close">完了</button></div>
+            <div class="insp" id="insp"></div>
+            <div class="add" id="add-wrap"></div>
+          </div>
+        </div>
+      </aside>
+    </div>
+    <div class="edit-foot">
+      <button type="button" class="btn" id="b-back" aria-label="撮り直す"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="hide-m">撮り直す</span></button>
+      <button type="button" class="btn primary wide" id="b-analyze">分析開始</button>
+    </div>
+  </div>
+</section>
+
+<!-- 3. 리포트 -->
+<section id="s-result" class="screen" hidden>
+  <div id="report"></div>
+  <div class="band"><div class="ad-slot" id="ad-result"></div></div>
+  <footer class="site-foot"><a href="../guide/">手相ガイド（韓国語）</a><a href="../guide/method.html">測定方法（韓国語）</a><a href="privacy.html">プライバシーポリシー</a><span>© databasedtalk</span></footer>
+  <div class="actions" id="actions">
+    <button type="button" class="btn kakao" id="b-kakao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4C6.9 4 3 7.2 3 11c0 2.5 1.6 4.6 4 5.8l-1 3.7 4.2-2.8c.6.1 1.2.1 1.8.1 5.1 0 9-3.2 9-6.8S17.1 4 12 4z"/></svg>共有</button>
+    <button type="button" class="btn" id="b-copy">リンクをコピー</button>
+    <button type="button" class="btn dark" id="b-restart">最初から</button>
+  </div>
+</section>
+</main>
+
+<div class="modal guide" id="guide" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="guide-t">
+    <div class="guide-fig" id="guide-fig" aria-hidden="true"></div>
+    <h3 id="guide-t">このように撮ってください</h3>
+    <ol class="guide-list" id="guide-list"></ol>
+    <div class="guide-acts" id="guide-acts"></div>
+  </div>
+</div>
+<div class="cam" id="cam" hidden>
+  <video id="cam-v" playsinline muted autoplay></video>
+  <div class="cam-ov" id="cam-ov" aria-hidden="true"></div>
+  <p class="cam-tip">輪郭線に手を合わせて、指を大きく開いてください</p>
+  <div class="cam-bar">
+    <button type="button" class="cam-btn" id="b-cam-close">キャンセル</button>
+    <button type="button" class="shutter" id="b-shutter" aria-label="撮影"></button>
+    <label class="cam-btn" for="f-pick">アルバム</label>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<div class="modal" id="modal" hidden>
+  <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-t">
+    <h3 id="modal-t">共有する内容</h3>
+    <p class="sub" id="modal-sub">下の内容を長押ししてコピーしてください。</p>
+    <textarea id="modal-text" rows="9" readonly></textarea>
+    <button type="button" class="btn" id="b-modal-close">閉じる</button>
+  </div>
+</div>
+
+<script src="../config.js?v=17"></script>
+<script src="app.js?v=17"></script>
+</body>
+</html>
