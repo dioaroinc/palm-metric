@@ -1390,7 +1390,7 @@ async function movieCard(data, M, withPhoto) {
   // tags + footer
   font(500, 30); g.fillStyle = '#c8c8c4'; if (y + 44 < H - 290) wrap(data.E.tags.slice(0, 3).map(x => '#' + (LATIN ? x.replace(/(^|\s)(\S)/g, (_, a, c) => c.toUpperCase()) : x).replace(/\s/g, '')).join(' '), L, y + 44, W - L * 2, 44, y + 44 < H - 340 ? 2 : 1);
   g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(L, H - 250, W - L * 2, 2);
-  font(500, 30); g.fillStyle = '#9a9a96'; g.fillText('내 손도 측정해 보기', L, H - 190); g.textAlign = 'right'; g.fillStyle = '#fff'; g.fillText(siteBase().replace(/^https?:\/\//, '').replace(/\/$/, ''), W - L, H - 190); g.textAlign = 'left';
+  font(500, 30); g.fillStyle = '#9a9a96'; g.fillText('내 손도 측정해 보기', L, H - 190); g.textAlign = 'right'; g.fillStyle = '#fff'; font(700, 36); g.fillText(siteBase().replace(/^https?:\/\//, '').replace(/\/$/, ''), W - L, H - 190); g.textAlign = 'left';
   return c;
 }
 function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
@@ -1503,7 +1503,8 @@ $('#b-kakao').onclick = async () => {
       } catch (e) { console.warn(e); }
     }
     if (navigator.canShare && navigator.canShare({files:[file]})) {
-      try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast('이미지를 길게 눌러 저장한 뒤 보내 주세요.'); }
+      const msg = {files:[file], text:`내 손금도 측정해 보기 👉 ${siteBase()}`};
+      try { await navigator.share(navigator.canShare(msg) ? msg : {files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast('이미지를 길게 눌러 저장한 뒤 보내 주세요.'); }
       return;
     }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
