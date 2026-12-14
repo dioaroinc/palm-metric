@@ -992,6 +992,8 @@ function renderReport(data) {
     <div class="areas">${AREAS.map(A => `<a class="ab" href="#a-${A.id}" style="color:inherit;text-decoration:none"><span>${A.name}</span><span class="bar"><span style="width:${E.areas[A.id].score}%"></span></span><b>${E.areas[A.id].score}</b></a>`).join('')}</div>
     <p class="cap">50이 기준선입니다. 일치한 규칙의 가감점을 더한 값이며, 진실도 설정과 관계없이 같습니다.</p>
   </div>
+`;
+  $('#report2').innerHTML = `
   <div class="band rep-grid">
     ${fig}
     <div class="ranges"><h3>측정값과 판정 구간</h3>${RANGES.map(R => rangeRow(R, V)).join('')}
@@ -1011,7 +1013,7 @@ function renderReport(data) {
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
   S.movie = MOVIE_ON ? M : null;
   if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
-  setTimeout(() => adsFill('ad-result'), 300);
+  adsInit(); setTimeout(() => { adsFill('ad-top'); adsFill('ad-result'); }, 300);
   const cr = $('#candor');
   cr.oninput = () => { S.candor = +cr.value; const y = window.scrollY; renderReport(data); window.scrollTo(0, y); $('#candor').focus(); };
 }
@@ -1611,7 +1613,8 @@ try {
   if (q) { const data = expand(b64d(q)); S.shared = true; S.report = data; S.hand = data.h; renderReport(data); show('result'); }
 } catch (e) { console.warn('공유 링크를 읽지 못했습니다', e); }
 if (CFG.KAKAO_JS_KEY) loadKakao();
-/* ---------- Google AdSense (only when a publisher id is configured, never inside the editor) ---------- */
+/* ---------- Google AdSense: result screen only (script loads when the first report shows; never on capture or editing).
+   Two slots: under the area scores (#ad-top) and at the end of the report (#ad-result). Both stay hidden until ADSENSE_SLOT is set. ---------- */
 function adsInit() {
   if (!CFG.ADSENSE_CLIENT || window.self !== window.top || adsInit.done || document.querySelector('script[src*="adsbygoogle"]')) return; adsInit.done = true;
   const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
@@ -1623,6 +1626,5 @@ function adsFill(id) {
   box.innerHTML = `<small class="ad-lbl">광고</small><ins class="adsbygoogle" style="display:block" data-ad-client="${CFG.ADSENSE_CLIENT}" data-ad-slot="${CFG.ADSENSE_SLOT}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
   try { (window.adsbygoogle = window.adsbygoogle || []).push({}); } catch (e) {}
 }
-adsInit(); adsFill('ad-start');
 window.__palm = {S, detect, features, runEngine, makeSample, matchMovie, AREAS, MOVIES};
 }
