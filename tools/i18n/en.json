@@ -465,5 +465,8 @@
  "개인정보 관련 문의는 databasedtalk.com을 통해 연락해 주세요.": "For privacy questions, please contact us through databasedtalk.com.",
  "<a class=\"btn primary\" href=\"\">내 손금 측정해 보기</a>": "<a class=\"btn primary\" href=\"\">Measure my palm</a>",
  "<a href=\"guide/\">손금 가이드</a><a href=\"privacy.html\">개인정보처리방침</a>": "<a href=\"guide/\">Palmistry guide (Korean)</a><a href=\"privacy.html\">Privacy policy</a>",
- "손금 측정 서비스의 개인정보처리방침입니다.": "The privacy policy of the Palm Metric service."
+ "손금 측정 서비스의 개인정보처리방침입니다.": "The privacy policy of the Palm Metric service.",
+ "이미지를 길게 눌러 저장한 뒤 보내 주세요.": "Press and hold the image to save it, then send it.",
+ "결과 이미지를 저장했어요. 카카오톡에서 사진으로 보내 주세요.": "Result image saved. Send it as a photo in any chat app.",
+ "리포트 내용을 복사했어요.": "Report summary copied."
 }

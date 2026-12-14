@@ -978,6 +978,7 @@ function renderReport(data) {
   $('#report').innerHTML = `${S.shared ? `<div class="band" style="padding-bottom:0"><p class="shared-note">友だちが共有した手相レポートです。下の「最初から」で自分の手も測ってみてください。</p></div>` : ''}<div class="band rep-head"><div class="meta"><span>レポート <b>No. ${reportNo(data)}</b></span><span>測定日 <b>${esc(data.d)}</b></span><span>測定した手 <b>${data.h === 'R' ? "右手" : "左手"}</b>（利き手・今の自分）</span><span>ユーザー修正 <b>${data.ed}本</b></span></div><h1 class="headline">${head.map(t => `<span>${esc(t)}</span>`).join(' · ')}</h1><p class="rep-sum">${shape.name}の手（${shape.desc}、手のひらの長さ ${data.g.r.toFixed(2)}W）で線を${lineCount}本測定し、解釈ルール${RULES.length}件のうち${E.hits.length}件が当てはまりました。</p></div><div class="band"><h2>領域別指数</h2><div class="areas">${AREAS.map(A => `<a class="ab" href="#a-${A.id}" style="color:inherit;text-decoration:none"><span>${A.name}</span><span class="bar"><span style="width:${E.areas[A.id].score}%"></span></span><b>${E.areas[A.id].score}</b></a>`).join('')}</div><p class="cap">50が基準線です。当てはまったルールの加点・減点を足した値で、正直度の設定に関係なく同じです。</p></div><div class="band rep-grid">${fig}<div class="ranges"><h3>測定値と判定区間</h3>${RANGES.map(R => rangeRow(R, V)).join('')}<div class="rg"><span class="nm">運命線</span><span>${V.fate ? `${VLABEL[F['fate.origin']]}から始まり、${VLABEL[F['fate.reach']]}` : "なし・薄い"}</span><span class="val">${V.fate ? "あり" : '–'}</span></div><div class="rg"><span class="nm">起点の間隔</span><span>生命線・頭脳線 ${F.headlife ? VLABEL[F.headlife] : '–'}</span><span class="val">${V.gap != null ? V.gap.toFixed(2) + 'W' : '–'}</span></div><p class="cap">Wは手のひらの幅です。手の大きさに関係なく比べられるよう、すべての長さを手のひらの幅で割っています。</p></div></div><div class="band" style="padding-top:0"><div class="candor"><label class="lbl" for="candor">正直度</label><input type="range" id="candor" min="1" max="10" step="1" value="${S.candor}"><output id="candor-v">${S.candor}</output><p id="candor-d">${candorDesc(S.candor)}</p></div></div><div class="band"><div class="area-list">${areaHTML}</div></div><div class="band"><section class="story"><h2>総合解釈</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>${MOVIE_ON ? `<div class="band">${movieHTML(M, data)}</div>` : ''}<div class="band"><div class="method"><b>このレポートのつくり方</b><p>写真から手の領域と手のひらの座標系をとらえ、しわ強調フィルターで線を追跡したうえで、ユーザーが確認した線だけを測定します。解釈は、伝統的な手相学の原理を移したルール表を測定値にそのまま当てはめたものです。性別で手を選ぶ伝統的な方式（男左女右）ではなく、利き手を今の自分として見る現代手相学の基準に従います。統計で検証された予測ではなく、同じ手相にはいつも同じ解釈が出ます。</p><p>寿命、病気、事故のような断定的な予言は、どの設定でもしません。自分をふり返るきっかけや、楽しみのための参考としてご覧ください。</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  S.movie = MOVIE_ON ? M : null;
   if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
   setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
@@ -1080,13 +1081,17 @@ async function movieCard(data, M, withPhoto) {
   return c;
 }
 function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
+// the result card as a PNG file (same card as the Instagram one; palm photo only if the box is checked)
+async function cardFile(data, M) {
+  const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
+  const c = await movieCard(data, M, withPhoto);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return { blob, file: new File([blob], `palm-${reportNo(data)}.png`, {type:'image/png'}) };
+}
 async function makeInsta(data, M) {
   const b = $('#b-insta'); b.disabled = true; const lab = b.querySelector('span'); lab.textContent = "画像を作成中…";
   try {
-    const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
-    const c = await movieCard(data, M, withPhoto);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], `palm-movie-${reportNo(data)}.png`, {type:'image/png'});
+    const { blob, file } = await cardFile(data, M);
     const img = $('#mv-img'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); img.hidden = false;
     if (navigator.canShare && navigator.canShare({files:[file]})) {
       try { await navigator.share({files:[file]}); toast("共有メニューでInstagramを選ぶと、ストーリーに投稿できます。"); }
@@ -1166,19 +1171,38 @@ function loadKakao() {
   });
   return kakaoReady;
 }
+// share = the result card image. Kakao SDK (when a key is set): upload the image, then send it as a feed card with a link.
+// Otherwise the phone's share sheet with the image file only (pick KakaoTalk there), else save the image.
 $('#b-kakao').onclick = async () => {
   const data = S.report; if (!data) return;
-  const ok = LANG === 'ko' && await loadKakao();
-  if (ok && window.Kakao && window.Kakao.Share) {
-    const url = shareURL(data), base = CFG.SITE_URL || (location.origin + location.pathname);
-    try {
-      window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`手相測定レポート：${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:new URL('og.png', base).href, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"レポートを見る", link:{mobileWebUrl:url, webUrl:url}}, {title:"自分の手も測る", link:{mobileWebUrl:base, webUrl:base}}]});
+  const b = $('#b-kakao'); if (b.disabled) return;
+  if (!S.movie) return shareTextFallback(data);
+  b.disabled = true;
+  try {
+    const { blob, file } = await cardFile(data, S.movie);
+    const ok = LANG === 'ko' && await loadKakao();
+    if (ok && window.Kakao && window.Kakao.Share && window.Kakao.Share.uploadImage) {
+      try {
+        const up = await window.Kakao.Share.uploadImage({file:[file]});
+        const img = up.infos.original, url = shareURL(data), base = siteBase();
+        window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`手相測定レポート：${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:img.url, imageWidth:img.width, imageHeight:img.height, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"レポートを見る", link:{mobileWebUrl:url, webUrl:url}}, {title:"自分の手も測る", link:{mobileWebUrl:base, webUrl:base}}]});
+        return;
+      } catch (e) { console.warn(e); }
+    }
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast("画像を長押しして保存してから送ってください。"); }
       return;
-    } catch (e) { console.warn(e); }
-  }
-  if (!isPreview() && navigator.share) { try { await navigator.share({title:"手相測定レポート", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copyText(shareText(data, !isPreview()), CFG.KAKAO_JS_KEY ? "カカオトークを開けなかったので、内容をコピーしました。" : "レポートの内容をコピーしました。好きな場所に貼り付けて共有してください。");
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("結果画像を保存しました。メッセージアプリで写真として送ってください。");
+  } catch (e) { console.warn(e); toast("画像を作成できませんでした。"); }
+  finally { b.disabled = false; }
 };
+async function shareTextFallback(data) {
+  if (!isPreview() && navigator.share) { try { await navigator.share({title:"手相測定レポート", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copyText(shareText(data, !isPreview()), "リポートの内容をコピーしました。");
+}
 // outside Korea KakaoTalk is rare: the same button becomes a plain share button (Web Share, else copy)
 if (LANG !== 'ko') { const k = $('#b-kakao'); k.classList.remove('kakao'); k.querySelector('svg').innerHTML = '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>'; }
 $('#b-copy').onclick = () => { const data = S.report; if (!data) return; if (isPreview()) copyText(shareText(data, false), "プレビューでは、リンクの代わりにレポートの要約をコピーしました。"); else copyText(shareURL(data), "リンクをコピーしました。"); };

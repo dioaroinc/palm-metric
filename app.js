@@ -1009,6 +1009,7 @@ function renderReport(data) {
   <div class="band"><div class="method"><b>이 리포트를 만드는 방법</b><p>사진에서 손 영역과 손바닥 좌표계를 잡고, 주름 강조 필터로 선을 추적한 뒤 사용자가 확인한 선만 측정합니다. 해석은 전통 수상학의 해석 원리를 옮긴 규칙표를 측정값에 그대로 적용한 것입니다. 성별에 따라 손을 고르는 전통 방식(남좌여우) 대신, 주로 쓰는 손을 지금의 모습으로 보는 현대 수상학의 기준을 따릅니다. 통계로 검증된 예측이 아니며, 같은 손금에는 언제나 같은 해석이 나옵니다.</p><p>수명, 질병, 사고처럼 단정적인 예언은 어떤 설정에서도 하지 않습니다. 자기 성찰과 재미를 위한 참고 자료로 봐 주세요.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  S.movie = MOVIE_ON ? M : null;
   if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
   setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
@@ -1393,13 +1394,17 @@ async function movieCard(data, M, withPhoto) {
   return c;
 }
 function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
+// the result card as a PNG file (same card as the Instagram one; palm photo only if the box is checked)
+async function cardFile(data, M) {
+  const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
+  const c = await movieCard(data, M, withPhoto);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return { blob, file: new File([blob], `palm-${reportNo(data)}.png`, {type:'image/png'}) };
+}
 async function makeInsta(data, M) {
   const b = $('#b-insta'); b.disabled = true; const lab = b.querySelector('span'); lab.textContent = '이미지 만드는 중…';
   try {
-    const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
-    const c = await movieCard(data, M, withPhoto);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], `palm-movie-${reportNo(data)}.png`, {type:'image/png'});
+    const { blob, file } = await cardFile(data, M);
     const img = $('#mv-img'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); img.hidden = false;
     if (navigator.canShare && navigator.canShare({files:[file]})) {
       try { await navigator.share({files:[file]}); toast('공유 메뉴에서 Instagram을 고르면 스토리에 올릴 수 있어요.'); }
@@ -1479,19 +1484,38 @@ function loadKakao() {
   });
   return kakaoReady;
 }
+// share = the result card image. Kakao SDK (when a key is set): upload the image, then send it as a feed card with a link.
+// Otherwise the phone's share sheet with the image file only (pick KakaoTalk there), else save the image.
 $('#b-kakao').onclick = async () => {
   const data = S.report; if (!data) return;
-  const ok = LANG === 'ko' && await loadKakao();
-  if (ok && window.Kakao && window.Kakao.Share) {
-    const url = shareURL(data), base = CFG.SITE_URL || (location.origin + location.pathname);
-    try {
-      window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`손금 측정 리포트: ${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:new URL('og.png', base).href, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:'리포트 보기', link:{mobileWebUrl:url, webUrl:url}}, {title:'내 손도 측정하기', link:{mobileWebUrl:base, webUrl:base}}]});
+  const b = $('#b-kakao'); if (b.disabled) return;
+  if (!S.movie) return shareTextFallback(data);
+  b.disabled = true;
+  try {
+    const { blob, file } = await cardFile(data, S.movie);
+    const ok = LANG === 'ko' && await loadKakao();
+    if (ok && window.Kakao && window.Kakao.Share && window.Kakao.Share.uploadImage) {
+      try {
+        const up = await window.Kakao.Share.uploadImage({file:[file]});
+        const img = up.infos.original, url = shareURL(data), base = siteBase();
+        window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`손금 측정 리포트: ${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:img.url, imageWidth:img.width, imageHeight:img.height, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:'리포트 보기', link:{mobileWebUrl:url, webUrl:url}}, {title:'내 손도 측정하기', link:{mobileWebUrl:base, webUrl:base}}]});
+        return;
+      } catch (e) { console.warn(e); }
+    }
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast('이미지를 길게 눌러 저장한 뒤 보내 주세요.'); }
       return;
-    } catch (e) { console.warn(e); }
-  }
-  if (!isPreview() && navigator.share) { try { await navigator.share({title:'손금 측정 리포트', text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copyText(shareText(data, !isPreview()), CFG.KAKAO_JS_KEY ? '카카오톡을 열 수 없어 내용을 복사했어요.' : '카카오 연결 전이라 리포트 내용을 복사했어요. 카톡에 붙여 넣어 주세요.');
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('결과 이미지를 저장했어요. 카카오톡에서 사진으로 보내 주세요.');
+  } catch (e) { console.warn(e); toast('이미지를 만들지 못했어요.'); }
+  finally { b.disabled = false; }
 };
+async function shareTextFallback(data) {
+  if (!isPreview() && navigator.share) { try { await navigator.share({title:'손금 측정 리포트', text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copyText(shareText(data, !isPreview()), '리포트 내용을 복사했어요.');
+}
 // outside Korea KakaoTalk is rare: the same button becomes a plain share button (Web Share, else copy)
 if (LANG !== 'ko') { const k = $('#b-kakao'); k.classList.remove('kakao'); k.querySelector('svg').innerHTML = '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>'; }
 $('#b-copy').onclick = () => { const data = S.report; if (!data) return; if (isPreview()) copyText(shareText(data, false), '미리보기에서는 링크 대신 리포트 요약을 복사했어요.'); else copyText(shareURL(data), '링크를 복사했어요.'); };

@@ -978,6 +978,7 @@ function renderReport(data) {
   $('#report').innerHTML = `${S.shared ? `<div class="band" style="padding-bottom:0"><p class="shared-note">这是朋友分享的手相报告。点下方的“重新开始”，也测测你自己的手吧。</p></div>` : ''}<div class="band rep-head"><div class="meta"><span>报告 <b>No. ${reportNo(data)}</b></span><span>测量日期 <b>${esc(data.d)}</b></span><span>测量的手 <b>${data.h === 'R' ? "右手" : "左手"}</b>（惯用手 · 现在的我）</span><span>用户修改 <b>${data.ed}条线</b></span></div><h1 class="headline">${head.map(t => `<span>${esc(t)}</span>`).join(' · ')}</h1><p class="rep-sum">在${shape.name}手（${shape.desc}，手掌长度 ${data.g.r.toFixed(2)}W）上测量了${lineCount}条线，${RULES.length}条解读规则中有${E.hits.length}条符合。</p></div><div class="band"><h2>各领域指数</h2><div class="areas">${AREAS.map(A => `<a class="ab" href="#a-${A.id}" style="color:inherit;text-decoration:none"><span>${A.name}</span><span class="bar"><span style="width:${E.areas[A.id].score}%"></span></span><b>${E.areas[A.id].score}</b></a>`).join('')}</div><p class="cap">50为基准线。指数是符合规则的加减分之和，与坦率度设置无关，始终相同。</p></div><div class="band rep-grid">${fig}<div class="ranges"><h3>测量值与判定区间</h3>${RANGES.map(R => rangeRow(R, V)).join('')}<div class="rg"><span class="nm">事业线</span><span>${V.fate ? `始于${VLABEL[F['fate.origin']]}，${VLABEL[F['fate.reach']]}` : "无 · 浅"}</span><span class="val">${V.fate ? "有" : '–'}</span></div><div class="rg"><span class="nm">起点间距</span><span>生命线·智慧线 ${F.headlife ? VLABEL[F.headlife] : '–'}</span><span class="val">${V.gap != null ? V.gap.toFixed(2) + 'W' : '–'}</span></div><p class="cap">W为手掌宽度。所有长度都除以手掌宽度，以便不受手的大小影响进行比较。</p></div></div><div class="band" style="padding-top:0"><div class="candor"><label class="lbl" for="candor">坦率度</label><input type="range" id="candor" min="1" max="10" step="1" value="${S.candor}"><output id="candor-v">${S.candor}</output><p id="candor-d">${candorDesc(S.candor)}</p></div></div><div class="band"><div class="area-list">${areaHTML}</div></div><div class="band"><section class="story"><h2>综合解读</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>${MOVIE_ON ? `<div class="band">${movieHTML(M, data)}</div>` : ''}<div class="band"><div class="method"><b>本报告的生成方式</b><p>从照片中找出手部区域并建立手掌坐标系，用掌纹增强滤镜追踪线条后，只测量用户确认过的线条。解读是将传统手相学原理整理成的规则表直接套用到测量值上。我们不采用按性别选手的传统方式（男左女右），而是遵循现代手相学的标准，把惯用手视为现在的自己。这不是经过统计验证的预测，同样的掌纹总会得到同样的解读。</p><p>无论何种设置，都不会对寿命、疾病、事故等做出断定性的预言。请将其作为自我反思和娱乐的参考。</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  S.movie = MOVIE_ON ? M : null;
   if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
   setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
@@ -1080,13 +1081,17 @@ async function movieCard(data, M, withPhoto) {
   return c;
 }
 function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
+// the result card as a PNG file (same card as the Instagram one; palm photo only if the box is checked)
+async function cardFile(data, M) {
+  const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
+  const c = await movieCard(data, M, withPhoto);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return { blob, file: new File([blob], `palm-${reportNo(data)}.png`, {type:'image/png'}) };
+}
 async function makeInsta(data, M) {
   const b = $('#b-insta'); b.disabled = true; const lab = b.querySelector('span'); lab.textContent = "正在生成图片…";
   try {
-    const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
-    const c = await movieCard(data, M, withPhoto);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], `palm-movie-${reportNo(data)}.png`, {type:'image/png'});
+    const { blob, file } = await cardFile(data, M);
     const img = $('#mv-img'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); img.hidden = false;
     if (navigator.canShare && navigator.canShare({files:[file]})) {
       try { await navigator.share({files:[file]}); toast("在分享菜单中选择Instagram，即可发布到快拍。"); }
@@ -1166,19 +1171,38 @@ function loadKakao() {
   });
   return kakaoReady;
 }
+// share = the result card image. Kakao SDK (when a key is set): upload the image, then send it as a feed card with a link.
+// Otherwise the phone's share sheet with the image file only (pick KakaoTalk there), else save the image.
 $('#b-kakao').onclick = async () => {
   const data = S.report; if (!data) return;
-  const ok = LANG === 'ko' && await loadKakao();
-  if (ok && window.Kakao && window.Kakao.Share) {
-    const url = shareURL(data), base = CFG.SITE_URL || (location.origin + location.pathname);
-    try {
-      window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`手相测量报告：${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:new URL('og.png', base).href, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"查看报告", link:{mobileWebUrl:url, webUrl:url}}, {title:"测测我的手", link:{mobileWebUrl:base, webUrl:base}}]});
+  const b = $('#b-kakao'); if (b.disabled) return;
+  if (!S.movie) return shareTextFallback(data);
+  b.disabled = true;
+  try {
+    const { blob, file } = await cardFile(data, S.movie);
+    const ok = LANG === 'ko' && await loadKakao();
+    if (ok && window.Kakao && window.Kakao.Share && window.Kakao.Share.uploadImage) {
+      try {
+        const up = await window.Kakao.Share.uploadImage({file:[file]});
+        const img = up.infos.original, url = shareURL(data), base = siteBase();
+        window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`手相测量报告：${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:img.url, imageWidth:img.width, imageHeight:img.height, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"查看报告", link:{mobileWebUrl:url, webUrl:url}}, {title:"测测我的手", link:{mobileWebUrl:base, webUrl:base}}]});
+        return;
+      } catch (e) { console.warn(e); }
+    }
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast("请长按图片保存后再发送。"); }
       return;
-    } catch (e) { console.warn(e); }
-  }
-  if (!isPreview() && navigator.share) { try { await navigator.share({title:"手相测量报告", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copyText(shareText(data, !isPreview()), CFG.KAKAO_JS_KEY ? "无法打开KakaoTalk，已复制内容。" : "已复制报告内容，粘贴到任意地方即可分享。");
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("已保存结果图片。请在聊天应用中以图片形式发送。");
+  } catch (e) { console.warn(e); toast("无法生成图片。"); }
+  finally { b.disabled = false; }
 };
+async function shareTextFallback(data) {
+  if (!isPreview() && navigator.share) { try { await navigator.share({title:"手相测量报告", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copyText(shareText(data, !isPreview()), "已复制报告内容。");
+}
 // outside Korea KakaoTalk is rare: the same button becomes a plain share button (Web Share, else copy)
 if (LANG !== 'ko') { const k = $('#b-kakao'); k.classList.remove('kakao'); k.querySelector('svg').innerHTML = '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>'; }
 $('#b-copy').onclick = () => { const data = S.report; if (!data) return; if (isPreview()) copyText(shareText(data, false), "预览模式下已复制报告摘要，而不是链接。"); else copyText(shareURL(data), "已复制链接。"); };

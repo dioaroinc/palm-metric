@@ -978,6 +978,7 @@ function renderReport(data) {
   $('#report').innerHTML = `${S.shared ? `<div class="band" style="padding-bottom:0"><p class="shared-note">Un amigo compartió este informe. Toca ‘Empezar de nuevo’ abajo para medir tu propia mano.</p></div>` : ''}<div class="band rep-head"><div class="meta"><span>Informe <b>N.º ${reportNo(data)}</b></span><span>Fecha <b>${esc(data.d)}</b></span><span>Mano <b>${data.h === 'R' ? "Derecha" : "Izquierda"}</b> (mano dominante · tú ahora)</span><span>Editadas por ti <b>${data.ed} líneas</b></span></div><h1 class="headline">${head.map(t => `<span>${esc(t)}</span>`).join(' · ')}</h1><p class="rep-sum">Medimos ${lineCount} líneas en una mano ${shape.name} (${shape.desc}, largo de palma ${data.g.r.toFixed(2)}W); coincidieron ${E.hits.length} de ${RULES.length} reglas de lectura.</p></div><div class="band"><h2>Índices por área</h2><div class="areas">${AREAS.map(A => `<a class="ab" href="#a-${A.id}" style="color:inherit;text-decoration:none"><span>${A.name}</span><span class="bar"><span style="width:${E.areas[A.id].score}%"></span></span><b>${E.areas[A.id].score}</b></a>`).join('')}</div><p class="cap">50 es la línea base. Cada índice suma los puntos de las reglas que coinciden y no cambia con el ajuste de franqueza.</p></div><div class="band rep-grid">${fig}<div class="ranges"><h3>Medidas y rangos</h3>${RANGES.map(R => rangeRow(R, V)).join('')}<div class="rg"><span class="nm">Línea del destino</span><span>${V.fate ? `empieza en ${VLABEL[F['fate.origin']]}, ${VLABEL[F['fate.reach']]}` : "No · tenue"}</span><span class="val">${V.fate ? "Sí" : '–'}</span></div><div class="rg"><span class="nm">Separación</span><span>Vida–cabeza ${F.headlife ? VLABEL[F.headlife] : '–'}</span><span class="val">${V.gap != null ? V.gap.toFixed(2) + 'W' : '–'}</span></div><p class="cap">W es el ancho de la palma. Todas las longitudes se dividen por el ancho de la palma para compararlas sin importar el tamaño de la mano.</p></div></div><div class="band" style="padding-top:0"><div class="candor"><label class="lbl" for="candor">Franqueza</label><input type="range" id="candor" min="1" max="10" step="1" value="${S.candor}"><output id="candor-v">${S.candor}</output><p id="candor-d">${candorDesc(S.candor)}</p></div></div><div class="band"><div class="area-list">${areaHTML}</div></div><div class="band"><section class="story"><h2>Lectura general</h2>${narrate(E, F, V, data).map(([h, t]) => `<h3>${esc(h)}</h3><p>${esc(t)}</p>`).join('')}</section></div>${MOVIE_ON ? `<div class="band">${movieHTML(M, data)}</div>` : ''}<div class="band"><div class="method"><b>Cómo se hace este informe</b><p>Detectamos la mano y un sistema de coordenadas de la palma en la foto, trazamos las líneas con un filtro de realce de pliegues y medimos solo las líneas que confirmaste. La lectura aplica directamente a esas medidas una tabla de reglas basada en los principios de la quiromancia tradicional. En lugar de la costumbre tradicional de elegir la mano según el género, seguimos la quiromancia moderna y leemos la mano dominante como quien eres ahora. No son predicciones validadas estadísticamente, y las mismas líneas siempre dan la misma lectura.</p><p>Ningún ajuste hace predicciones tajantes sobre la duración de la vida, enfermedades o accidentes. Úsalo para reflexionar y divertirte.</p></div></div>`;
   for (const d of document.querySelectorAll('details.area')) d.addEventListener('toggle', () => { S.openAreas = new Set([...document.querySelectorAll('details.area[open]')].map(x => x.dataset.a)); });
   for (const a of document.querySelectorAll('a.ab')) a.addEventListener('click', e => { e.preventDefault(); const d = document.querySelector(a.getAttribute('href')); if (d) { d.open = true; d.scrollIntoView({behavior:'smooth', block:'start'}); } });
+  S.movie = MOVIE_ON ? M : null;
   if (MOVIE_ON) $('#b-insta').onclick = () => makeInsta(data, M);
   setTimeout(() => adsFill('ad-result'), 300);
   const cr = $('#candor');
@@ -1080,13 +1081,17 @@ async function movieCard(data, M, withPhoto) {
   return c;
 }
 function siteBase() { return CFG.SITE_URL || (location.origin + location.pathname); }
+// the result card as a PNG file (same card as the Instagram one; palm photo only if the box is checked)
+async function cardFile(data, M) {
+  const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
+  const c = await movieCard(data, M, withPhoto);
+  const blob = await new Promise(r => c.toBlob(r, 'image/png'));
+  return { blob, file: new File([blob], `palm-${reportNo(data)}.png`, {type:'image/png'}) };
+}
 async function makeInsta(data, M) {
   const b = $('#b-insta'); b.disabled = true; const lab = b.querySelector('span'); lab.textContent = "Creando imagen…";
   try {
-    const withPhoto = !!($('#mv-photo') && $('#mv-photo').checked);
-    const c = await movieCard(data, M, withPhoto);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png'));
-    const file = new File([blob], `palm-movie-${reportNo(data)}.png`, {type:'image/png'});
+    const { blob, file } = await cardFile(data, M);
     const img = $('#mv-img'); if (img.src) URL.revokeObjectURL(img.src); img.src = URL.createObjectURL(blob); img.hidden = false;
     if (navigator.canShare && navigator.canShare({files:[file]})) {
       try { await navigator.share({files:[file]}); toast("Elige Instagram en el menú de compartir para publicarla en tu Historia."); }
@@ -1166,19 +1171,38 @@ function loadKakao() {
   });
   return kakaoReady;
 }
+// share = the result card image. Kakao SDK (when a key is set): upload the image, then send it as a feed card with a link.
+// Otherwise the phone's share sheet with the image file only (pick KakaoTalk there), else save the image.
 $('#b-kakao').onclick = async () => {
   const data = S.report; if (!data) return;
-  const ok = LANG === 'ko' && await loadKakao();
-  if (ok && window.Kakao && window.Kakao.Share) {
-    const url = shareURL(data), base = CFG.SITE_URL || (location.origin + location.pathname);
-    try {
-      window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`Informe de mano: ${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:new URL('og.png', base).href, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"Ver informe", link:{mobileWebUrl:url, webUrl:url}}, {title:"Medir mi mano", link:{mobileWebUrl:base, webUrl:base}}]});
+  const b = $('#b-kakao'); if (b.disabled) return;
+  if (!S.movie) return shareTextFallback(data);
+  b.disabled = true;
+  try {
+    const { blob, file } = await cardFile(data, S.movie);
+    const ok = LANG === 'ko' && await loadKakao();
+    if (ok && window.Kakao && window.Kakao.Share && window.Kakao.Share.uploadImage) {
+      try {
+        const up = await window.Kakao.Share.uploadImage({file:[file]});
+        const img = up.infos.original, url = shareURL(data), base = siteBase();
+        window.Kakao.Share.sendDefault({objectType:'feed', content:{title:`Informe de mano: ${data.E.tags.join(' · ')}`, description:AREAS.slice(0, 4).map(A => `${A.name} ${data.E.areas[A.id].score}`).join(' · '), imageUrl:img.url, imageWidth:img.width, imageHeight:img.height, link:{mobileWebUrl:url, webUrl:url}}, buttons:[{title:"Ver informe", link:{mobileWebUrl:url, webUrl:url}}, {title:"Medir mi mano", link:{mobileWebUrl:base, webUrl:base}}]});
+        return;
+      } catch (e) { console.warn(e); }
+    }
+    if (navigator.canShare && navigator.canShare({files:[file]})) {
+      try { await navigator.share({files:[file]}); } catch (e) { if (e.name !== 'AbortError') toast("Mantén pulsada la imagen para guardarla y luego envíala."); }
       return;
-    } catch (e) { console.warn(e); }
-  }
-  if (!isPreview() && navigator.share) { try { await navigator.share({title:"Informe de mano", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  copyText(shareText(data, !isPreview()), CFG.KAKAO_JS_KEY ? "No se pudo abrir KakaoTalk, así que se copió el informe." : "Informe copiado. Pégalo donde quieras para compartirlo.");
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast("Imagen guardada. Envíala como foto en tu app de mensajes.");
+  } catch (e) { console.warn(e); toast("No se pudo crear la imagen."); }
+  finally { b.disabled = false; }
 };
+async function shareTextFallback(data) {
+  if (!isPreview() && navigator.share) { try { await navigator.share({title:"Informe de mano", text:shareText(data, false), url:shareURL(data)}); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  copyText(shareText(data, !isPreview()), "Resumen del informe copiado.");
+}
 // outside Korea KakaoTalk is rare: the same button becomes a plain share button (Web Share, else copy)
 if (LANG !== 'ko') { const k = $('#b-kakao'); k.classList.remove('kakao'); k.querySelector('svg').innerHTML = '<path d="M12 15V4M8 8l4-4 4 4M5 12v7h14v-7"/>'; }
 $('#b-copy').onclick = () => { const data = S.report; if (!data) return; if (isPreview()) copyText(shareText(data, false), "En la vista previa se copió un resumen del informe en lugar del enlace."); else copyText(shareURL(data), "Enlace copiado."); };
