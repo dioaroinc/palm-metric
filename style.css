@@ -404,3 +404,9 @@ html:lang(en) body,html:lang(es) body{word-break:normal;overflow-wrap:break-word
 .brand,.steps li{white-space:nowrap}
 @media (max-width:420px){.steps li:not(.on){display:none}.top{gap:8px}}
 html:lang(en) .actions .btn,html:lang(es) .actions .btn{white-space:normal;line-height:1.15;font-size:14px;padding:0 6px;min-width:0}
+.doc h3{font-size:16px;margin:20px 0 6px}
+.doc ul{padding-left:20px;margin:0 0 12px}.doc ul li{margin-bottom:6px}
+.doc-table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:14px}.doc-table th,.doc-table td{border-bottom:1px solid var(--line);padding:8px 6px;text-align:left;vertical-align:top}
+.doc-related{margin-top:28px;padding-top:16px;border-top:1px solid var(--line);font-size:15px}.doc-related a{display:block;margin:6px 0}
+.about{border-top:1px solid var(--line);max-width:760px}.about p{color:var(--mute);margin:0 0 10px}
+.about-links{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:8px}.about-links a{display:inline-block;padding:6px 12px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;font-size:14px}
