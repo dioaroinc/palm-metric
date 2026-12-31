@@ -520,7 +520,7 @@ function show(id) {
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
 
-/* hero drawing: engineering-style palm drawing with dimension marks */
+/* line drawing of the palm for shared links and cards without a photo */
 function schematic(uvLines, opts = {}) {
   const r = opts.r || 1.1, mirror = opts.mirror ?? true, Wp = 200, ox = 80, oy = 150, H = Wp * r;
   const X = u => ox + (mirror ? 1 - u : u) * Wp, Yv = v => oy + v * H;
@@ -538,17 +538,26 @@ function schematic(uvLines, opts = {}) {
     const p = spline(uvLines[t], 10).map(q => `${X(q[0]).toFixed(1)},${Yv(q[1]).toFixed(1)}`).join(' ');
     s += `<polyline points="${p}" fill="none" stroke="${LT[t].color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
   }
-  if (opts.dims) {
-    s += `<g font-size="11" fill="currentColor" font-family="inherit"><line x1="${ox}" y1="${oy + H + 26}" x2="${ox + Wp}" y2="${oy + H + 26}" stroke="currentColor" stroke-width=".8"/><line x1="${ox}" y1="${oy + H + 20}" x2="${ox}" y2="${oy + H + 32}" stroke="currentColor"/><line x1="${ox + Wp}" y1="${oy + H + 20}" x2="${ox + Wp}" y2="${oy + H + 32}" stroke="currentColor"/><text x="${ox + Wp / 2}" y="${oy + H + 45}" text-anchor="middle">손바닥 폭 W = 1.00</text>`;
-    s += `<line x1="${ox + Wp + 22}" y1="${oy}" x2="${ox + Wp + 22}" y2="${Yv(1)}" stroke="currentColor" stroke-width=".8"/><text transform="translate(${ox + Wp + 36} ${Yv(0.5)}) rotate(90)" text-anchor="middle">길이 ${r.toFixed(2)}W</text>`;
-    if (opts.dims.length) for (const d of opts.dims) s += `<text x="${d[0]}" y="${d[1]}" fill="${d[3] || 'currentColor'}" font-weight="500">${esc(d[2])}</text>`;
-    s += `</g>`;
-  }
   return s + `</svg>`;
 }
+/* hero: measured lines over a realistic palm image (hero-palm.webp). Coordinates are image pixels, traced along the creases in it. */
+const HERO = {w:1024, h:1150, x0:252, x1:680, top:490, base:990, lines:{
+  heart:[[265,692],[340,672],[400,658],[460,634],[500,598],[540,540]],
+  head:[[672,585],[600,602],[545,632],[480,670],[400,714],[348,748]],
+  life:[[655,592],[590,624],[553,668],[530,725],[520,800],[521,870],[536,930],[565,985]],
+  fate:[[499,945],[485,880],[480,780],[484,680],[498,596]]
+}};
 function drawHero() {
-  const L = {heart:TPL.heart, head:TPL.head, life:TPL.life, fate:TPL.fate};
-  $('#hero-fig').innerHTML = schematic(L, {r:1.08, mirror:true, dims:[[14, 186, '감정선 0.86W', LT.heart.color], [84, 296, '두뇌선 19°', LT.head.color], [228, 356, '생명선 0.38W', LT.life.color]], label:'손바닥 도면 위에 측정한 4개의 선과 치수'});
+  const G = HERO, my = G.base + 80, mx = 965;
+  const label = (x, y, anchor, text, t, to) => `<path d="M${x + (anchor === 'end' ? 10 : -10)} ${y - 10} L${to[0]} ${to[1]}" stroke="${LT[t].color}" stroke-width="2" fill="none"/><text x="${x}" y="${y}" text-anchor="${anchor}" fill="${LT[t].color}">${esc(text)}</text>`;
+  let s = `<svg viewBox="0 0 ${G.w} ${G.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc('손바닥 사진 위에 측정한 4개의 선과 치수')}"><g class="hero-grid">`;
+  for (const q of [0, 0.25, 0.5, 0.75, 1]) { const x = G.x0 + (G.x1 - G.x0) * q, y = G.top + (G.base - G.top) * q; s += `<path d="M${x} ${G.top}V${G.base}M${G.x0} ${y}H${G.x1}"/>`; }
+  s += `</g>`;
+  for (const cls of ['hero-halo', 'hero-line']) for (const t in G.lines) s += `<polyline class="${cls}" stroke="${LT[t].color}" points="${spline(G.lines[t], 10).map(q => q.map(n => n.toFixed(1)).join()).join(' ')}"/>`;
+  s += `<g class="hero-dim"><path d="M${G.x0} ${my}H${G.x1}M${G.x0} ${my - 12}v24M${G.x1} ${my - 12}v24"/><g class="hero-len"><path d="M${mx} ${G.top}V${G.base}M${mx - 12} ${G.top}h24M${mx - 12} ${G.base}h24"/>
+<text transform="translate(${mx + 30} ${(G.top + G.base) / 2 + 60}) rotate(90)" text-anchor="middle">${esc('길이 1.17W')}</text></g><text x="${G.x0 + 90}" y="${my + 54}" text-anchor="end">${esc('손바닥 폭 W = 1.00')}</text></g>`;
+  s += `<g class="hero-lbl">${label(228, 660, 'end', '감정선 0.77W', 'heart', G.lines.heart[0])}${label(228, 800, 'end', '두뇌선 27°', 'head', G.lines.head[4])}${label(692, 1032, 'start', '생명선 0.38W', 'life', G.lines.life[7])}</g></svg>`;
+  $('#hero-fig').insertAdjacentHTML('beforeend', s);
 }
 
 /* ---------- photo input ---------- */
