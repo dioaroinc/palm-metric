@@ -7,6 +7,7 @@ const isMobile = () => matchMedia('(max-width:900px)').matches;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const LANG = (document.documentElement.lang || 'ko').slice(0, 2);
+const UI_FONT = LANG === 'ko' ? '"Pretendard Variable"' : '"IBM Plex Sans KR"'; // for text drawn on canvas; pages use style.css
 const CJK = LANG === 'ja' || LANG === 'zh', LATIN = LANG === 'en' || LANG === 'es';
 const SP = CJK ? '' : ' ', CM = CJK ? '、' : ', ', ST = CJK ? '。' : '.';
 // joins a connector ("Also, ") and a sentence; in English/Spanish the sentence's first letter drops to lower case
@@ -678,7 +679,7 @@ function drawFrameMode(g, hl) {
   g.setLineDash([5, 5]); g.lineWidth = 2; g.strokeStyle = 'rgba(255,255,255,.7)';
   for (const t of ['heart', 'head', 'life']) { const pts = spline(TPL[t].map(P), 10); g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); }
   g.setLineDash([]);
-  const fs = Math.max(12, Math.round(view.w / 30)); g.font = `700 ${fs}px "IBM Plex Sans KR",sans-serif`;
+  const fs = Math.max(12, Math.round(view.w / 30)); g.font = `700 ${fs}px ${UI_FONT},sans-serif`;
   const tag = (txt, x, y) => { const tw = g.measureText(txt).width, lx = clamp(x - tw / 2, 4, view.w - tw - 8), ly = clamp(y, fs + 6, view.h - 6); g.fillStyle = 'rgba(17,17,17,.82)'; g.beginPath(); g.roundRect(lx - 6, ly - fs - 3, tw + 12, fs + 10, 6); g.fill(); g.fillStyle = '#fff'; g.fillText(txt, lx, ly); };
   if (hl !== 'nohandles') {
     const pts = framePts(f).map(toScr), names = ["食指根部", "小指根部", "腕纹"];
@@ -698,7 +699,7 @@ function drawScene(g, hl) {
       let a = P([q, 0]), b = P([q, 1]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
       a = P([0, q]); b = P([1, q]); g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke();
     }
-    g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = '500 11px "IBM Plex Sans KR",sans-serif';
+    g.setLineDash([]); g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `500 11px ${UI_FONT},sans-serif`;
     const a = P([0, -0.04]), b = P([1, -0.04]); g.textAlign = 'center'; g.fillText('W = 1.00', (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
     g.restore();
   }
@@ -710,7 +711,7 @@ function drawScene(g, hl) {
     g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke();
     g.globalAlpha = 0.6; g.lineWidth = 1.2; g.strokeStyle = '#fff'; g.setLineDash([5, 7]);
     g.beginPath(); band.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.setLineDash([]);
-    const mid = band[Math.floor(band.length / 2)], fs = Math.max(11, Math.round(view.w / 38)); g.font = `600 ${fs}px "IBM Plex Sans KR",sans-serif`;
+    const mid = band[Math.floor(band.length / 2)], fs = Math.max(11, Math.round(view.w / 38)); g.font = `600 ${fs}px ${UI_FONT},sans-serif`;
     const txt = "通常位置", tw = g.measureText(txt).width, lx = clamp(mid[0] - tw / 2, 4, view.w - tw - 8), ly = clamp(mid[1] + pw * 0.06 + fs + 4, fs + 4, view.h - 6);
     g.globalAlpha = 1; g.fillStyle = 'rgba(255,255,255,.88)'; g.beginPath(); g.roundRect(lx - 5, ly - fs - 2, tw + 10, fs + 7, 5); g.fill(); g.fillStyle = '#111'; g.fillText(txt, lx, ly);
     g.restore();
@@ -725,7 +726,7 @@ function drawScene(g, hl) {
     g.strokeStyle = LT[t].color; g.lineWidth = snap ? 3.5 : sel ? 2.2 : 1.8; g.globalAlpha = snap ? 1 : sel ? 0.85 : 0.5; g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(...p) : g.moveTo(...p)); g.stroke(); g.globalAlpha = 1;
     if (sel && hl !== 'nohandles' && !snap) L.pts.forEach((p, i) => { const q = toScr(p); g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 11 : 9, 0, Math.PI * 2); g.fillStyle = 'rgba(255,255,255,.18)'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke(); g.lineWidth = 1.5; g.strokeStyle = LT[t].color; g.beginPath(); g.arc(q[0], q[1], i === S.selPt ? 13 : 11, 0, Math.PI * 2); g.stroke(); });
     const e = toScr(L.pts[L.pts.length - 1]);
-    const fs = Math.max(12, Math.round(view.w / 34)); g.font = `700 ${fs}px "IBM Plex Sans KR",sans-serif`; const nm = lname(t), tw = g.measureText(nm).width;
+    const fs = Math.max(12, Math.round(view.w / 34)); g.font = `700 ${fs}px ${UI_FONT},sans-serif`; const nm = lname(t), tw = g.measureText(nm).width;
     const lx = clamp(e[0] + 8, 2, view.w - tw - 12), ly = clamp(e[1] - 10, 14, view.h - 6);
     g.fillStyle = 'rgba(17,17,17,.78)'; g.beginPath(); g.roundRect(lx - 4, ly - fs - 1, tw + 8, fs + 6, 4); g.fill(); g.fillStyle = '#fff'; g.fillText(nm, lx, ly);
   }
@@ -1019,7 +1020,7 @@ function featName(k, v) {
 async function movieCard(data, M, withPhoto) {
   try { await document.fonts.ready; } catch (e) {}
   const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-  const F0 = (LANG === 'ja' ? '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",' : LANG === 'zh' ? '"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",' : '') + '"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif', font = (w, s) => { g.font = `${w} ${s}px ${F0}`; };
+  const F0 = (LANG === 'ja' ? '"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Noto Sans CJK JP","Yu Gothic",' : LANG === 'zh' ? '"PingFang SC","Noto Sans SC","Noto Sans CJK SC","Microsoft YaHei",' : '') + UI_FONT + ',"Apple SD Gothic Neo","Malgun Gothic",sans-serif', font = (w, s) => { g.font = `${w} ${s}px ${F0}`; };
   g.fillStyle = '#121212'; g.fillRect(0, 0, W, H);
   g.strokeStyle = 'rgba(255,255,255,.05)'; g.lineWidth = 2; for (let x = 0; x <= W; x += 60) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); } for (let y = 0; y <= H; y += 60) { g.beginPath(); g.moveTo(0, y); g.lineTo(W, y); g.stroke(); }
   const t = M.top, m = t.m, L = 90;
