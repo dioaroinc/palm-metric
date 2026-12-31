@@ -107,7 +107,7 @@ function translateHTML(html, dict, miss) {
 function relocate(html, lang, page) { // page sits one folder down
   return html
     .replace(/<html lang="ko">/, `<html lang="${LANGS[lang]}">`)
-    .replace(/(href|src)="(style\.css|config\.js|og\.png|guide\/)/g, '$1="../$2')
+    .replace(/(href|src)="(style\.css|config\.js|og\.png|hero-palm\.webp|guide\/)/g, '$1="../$2')
     .replace(/<meta property="og:url" content="https:\/\/palm\.databasedtalk\.com\/">/, `<meta property="og:url" content="https://palm.databasedtalk.com/${lang}/${page === 'index.html' ? '' : page}">`)
     .replace(/<a class="brand" href="">/g, '<a class="brand" href="./">').replace(/<a class="btn primary" href="">/g, '<a class="btn primary" href="./">');
 }
