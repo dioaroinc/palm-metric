@@ -458,7 +458,7 @@
  "서비스는 Google AdSense 광고를 게재할 수 있습니다. Google을 포함한 제3자 공급업체는 쿠키를 사용하여 이용자가 이 사이트나 다른 사이트를 이전에 방문한 기록을 바탕으로 광고를 게재할 수 있습니다. Google의 광고 쿠키 사용으로 Google과 파트너는 이용자의 방문 기록을 바탕으로 적절한 광고를 보여 줄 수 있습니다.": "本服务可能会展示Google AdSense广告。包括Google在内的第三方供应商会使用Cookie，根据用户以往访问本网站或其他网站的记录投放广告。Google使用广告Cookie，使其及其合作伙伴能够根据用户的访问记录展示合适的广告。",
  "이용자는 <a href=\"https://adssettings.google.com\" rel=\"noopener\">Google 광고 설정</a>에서 맞춤 광고를 해제할 수 있으며, <a href=\"https://www.aboutads.info\" rel=\"noopener\">www.aboutads.info</a>에서 제3자 공급업체의 맞춤 광고 쿠키를 해제할 수 있습니다. 자세한 내용은 <a href=\"https://policies.google.com/technologies/ads\" rel=\"noopener\">Google 광고 정책</a>을 참고하세요.": "用户可以在<a href=\"https://adssettings.google.com\" rel=\"noopener\">Google广告设置</a>中关闭个性化广告，也可以在<a href=\"https://www.aboutads.info\" rel=\"noopener\">www.aboutads.info</a>关闭第三方供应商的个性化广告Cookie。详情请参阅<a href=\"https://policies.google.com/technologies/ads\" rel=\"noopener\">Google广告政策</a>。",
  "5. 외부 서비스": "5. 外部服务",
- "서비스는 손 인식을 위해 Google MediaPipe 라이브러리를, 글꼴 표시를 위해 Google Fonts를, 카카오톡 공유를 위해 Kakao SDK를 불러올 수 있습니다. 이 과정에서 각 제공자의 정책에 따라 접속 정보가 처리될 수 있습니다.": "本服务可能会为识别手部加载Google MediaPipe库，为显示字体加载Google Fonts，为KakaoTalk分享加载Kakao SDK。在此过程中，连接信息可能会依照各提供方的政策进行处理。",
+ "서비스는 손 인식을 위해 Google MediaPipe 라이브러리를, 카카오톡 공유를 위해 Kakao SDK를 불러올 수 있습니다. 이 과정에서 각 제공자의 정책에 따라 접속 정보가 처리될 수 있습니다.": "本服务可能会为识别手部加载Google MediaPipe库，为显示字体加载Google Fonts，为KakaoTalk分享加载Kakao SDK。在此过程中，连接信息可能会依照各提供方的政策进行处理。",
  "6. 문의": "6. 联系方式",
  "개인정보 관련 문의는 databasedtalk.com을 통해 연락해 주세요.": "如有个人信息相关问题，请通过databasedtalk.com与我们联系。",
  "<a class=\"btn primary\" href=\"\">내 손금 측정해 보기</a>": "<a class=\"btn primary\" href=\"\">测测我的掌纹</a>",

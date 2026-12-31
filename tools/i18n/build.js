@@ -104,8 +104,12 @@ function translateHTML(html, dict, miss) {
     toks[i] = t.replace(new RegExp('(\\s(?:' + ATTRS.join('|') + ')=")([^"]*)(")', 'g'), (m, p, v, q) => { if (!H.test(v)) return m; const tr = look(v); return tr == null ? m : p + attrEsc(tr) + q; }); }
   return toks.join('');
 }
+const PLEX = `<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">`; // Pretendard is for the Korean pages only
 function relocate(html, lang, page) { // page sits one folder down
   return html
+    .replace(/<link rel="stylesheet" href="fonts\/pretendard\/pretendard\.css">/, PLEX)
     .replace(/<html lang="ko">/, `<html lang="${LANGS[lang]}">`)
     .replace(/(href|src)="(style\.css|config\.js|og\.png|hero-palm\.webp|guide\/)/g, '$1="../$2')
     .replace(/<meta property="og:url" content="https:\/\/palm\.databasedtalk\.com\/">/, `<meta property="og:url" content="https://palm.databasedtalk.com/${lang}/${page === 'index.html' ? '' : page}">`)
