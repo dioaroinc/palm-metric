@@ -521,33 +521,32 @@ function show(id) {
 }
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => t.hidden = true, 2600); }
 
-/* line drawing of the palm for shared links and cards without a photo */
+/* the realistic palm image (hero-palm.webp, loaded by the start screen) is reused for every hand drawing on the site.
+   Coordinates are image pixels, traced along the creases in it. */
+const HERO = {w:1024, h:1150, x0:252, x1:680, top:490, base:990, lines:{
+  heart:[[263,684],[340,659],[402,643],[467,626],[516,599],[575,553]],
+  head:[[672,606],[607,653],[551,691],[487,719],[411,764],[361,796]],
+  life:[[658,616],[604,671],[568,719],[546,764],[530,822],[534,879],[549,927],[573,973]],
+  fate:[[508,946],[497,896],[491,826],[492,737],[514,594]]
+}};
+const palmImg = () => $('#hero-fig img');
+const palmTag = flip => `<image href="${esc(palmImg().src)}" width="${HERO.w}" height="${HERO.h}"${flip ? ` transform="translate(${HERO.w} 0) scale(-1 1)"` : ''}/>`;
+/* someone's measured lines over the example palm, for shared links and cards without a photo.
+   The palm is dimmed so its own creases do not compete with the lines. noPalm leaves it out (SVG inside an <img> cannot load other files). */
 function schematic(uvLines, opts = {}) {
-  const r = opts.r || 1.1, mirror = opts.mirror ?? true, Wp = 200, ox = 80, oy = 150, H = Wp * r;
-  const X = u => ox + (mirror ? 1 - u : u) * Wp, Yv = v => oy + v * H;
-  const fing = [[0.02, 0.24, 0.8], [0.26, 0.5, 0.92], [0.52, 0.75, 0.85], [0.77, 0.98, 0.64]];
-  let s = `<svg viewBox="0 0 360 ${Math.round(oy + H + 60)}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.label || "Palm line diagram")}">`;
-  s += `<g fill="none" stroke="currentColor" stroke-width="1.4" opacity=".85">`;
-  for (const [a, b, l] of fing) { const x1 = X(a), x2 = X(b), lx = Math.min(x1, x2), wd = Math.abs(x2 - x1), top = oy - l * 125; s += `<path d="M${lx} ${oy + 4} V${top + wd / 2} a${wd / 2} ${wd / 2} 0 0 1 ${wd} 0 V${oy + 4}"/>`; }
-  s += `<path d="M${X(0)} ${oy} V${Yv(0.97)} Q${X(0)} ${Yv(1.04)} ${X(0.18)} ${Yv(1.05)} H${X(0.85)} Q${X(1)} ${Yv(1.03)} ${X(1)} ${Yv(0.85)} V${oy}"/>`;
-  const tx = X(0), dir = mirror ? 1 : -1;
-  s += `<path d="M${tx} ${Yv(0.3)} q${dir * 46} ${-40} ${dir * 70} ${-26} q${dir * 16} ${12} ${dir * 4} ${44} q${-dir * 24} ${60} ${-dir * 40} ${H * 0.45}"/>`;
-  s += `</g><g stroke="currentColor" stroke-width=".6" opacity=".3">`;
-  for (const q of [0.25, 0.5, 0.75]) s += `<line x1="${X(q)}" y1="${oy}" x2="${X(q)}" y2="${Yv(1)}" stroke-dasharray="3 3"/><line x1="${ox}" y1="${Yv(q)}" x2="${ox + Wp}" y2="${Yv(q)}" stroke-dasharray="3 3"/>`;
+  const G = HERO, W = G.x1 - G.x0, H = G.base - G.top, flip = !(opts.mirror ?? true);
+  const X = u => { const x = G.x1 - u * W; return flip ? G.w - x : x; }, Yv = v => G.top + v * H;
+  let s = `<svg viewBox="0 0 ${G.w} ${G.h}" width="${G.w}" height="${G.h}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${esc(opts.label || "Palm line diagram")}">`;
+  if (!opts.noPalm) s += `<g opacity=".5">${palmTag(flip)}</g>`;
+  s += `<g stroke="currentColor" stroke-width="1.8" opacity=".3" stroke-dasharray="8 8">`;
+  for (const q of [0, 0.25, 0.5, 0.75, 1]) s += `<path d="M${X(q)} ${G.top}V${G.base}M${X(0)} ${Yv(q)}H${X(1)}"/>`;
   s += `</g>`;
-  for (const t of ORDER) if (uvLines[t]) {
+  for (const halo of [true, false]) for (const t of ORDER) if (uvLines[t]) {
     const p = spline(uvLines[t], 10).map(q => `${X(q[0]).toFixed(1)},${Yv(q[1]).toFixed(1)}`).join(' ');
-    s += `<polyline points="${p}" fill="none" stroke="${LT[t].color}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    s += `<polyline points="${p}" fill="none" stroke="${halo ? '#fff' : LT[t].color}" stroke-width="${halo ? 17 : 10}"${halo ? ' opacity=".8"' : ''} stroke-linecap="round" stroke-linejoin="round"/>`;
   }
   return s + `</svg>`;
 }
-/* hero: measured lines over a realistic palm image (hero-palm.webp). Coordinates are image pixels, traced along the creases in it. */
-const HERO = {w:1024, h:1150, x0:252, x1:680, top:490, base:990, lines:{
-  heart:[[265,692],[340,672],[400,658],[460,634],[500,598],[540,540]],
-  head:[[672,585],[600,602],[545,632],[480,670],[400,714],[348,748]],
-  life:[[655,592],[590,624],[553,668],[530,725],[520,800],[521,870],[536,930],[565,985]],
-  fate:[[499,945],[485,880],[480,780],[484,680],[498,596]]
-}};
 function drawHero() {
   const G = HERO, my = G.base + 80, mx = 965;
   const label = (x, y, anchor, text, t, to) => `<path d="M${x + (anchor === 'end' ? 10 : -10)} ${y - 10} L${to[0]} ${to[1]}" stroke="${LT[t].color}" stroke-width="2" fill="none"/><text x="${x}" y="${y}" text-anchor="${anchor}" fill="${LT[t].color}">${esc(text)}</text>`;
@@ -557,7 +556,7 @@ function drawHero() {
   for (const cls of ['hero-halo', 'hero-line']) for (const t in G.lines) s += `<polyline class="${cls}" stroke="${LT[t].color}" points="${spline(G.lines[t], 10).map(q => q.map(n => n.toFixed(1)).join()).join(' ')}"/>`;
   s += `<g class="hero-dim"><path d="M${G.x0} ${my}H${G.x1}M${G.x0} ${my - 12}v24M${G.x1} ${my - 12}v24"/><g class="hero-len"><path d="M${mx} ${G.top}V${G.base}M${mx - 12} ${G.top}h24M${mx - 12} ${G.base}h24"/>
 <text transform="translate(${mx + 30} ${(G.top + G.base) / 2 + 60}) rotate(90)" text-anchor="middle">${esc("Length 1.17W")}</text></g><text x="${G.x0 + 90}" y="${my + 54}" text-anchor="end">${esc("Palm width W = 1.00")}</text></g>`;
-  s += `<g class="hero-lbl">${label(228, 660, 'end', "Heart 0.77W", 'heart', G.lines.heart[0])}${label(228, 800, 'end', "Head 27°", 'head', G.lines.head[4])}${label(692, 1032, 'start', "Life 0.38W", 'life', G.lines.life[7])}</g></svg>`;
+  s += `<g class="hero-lbl">${label(228, 660, 'end', "Heart 0.80W", 'heart', G.lines.heart[0])}${label(228, 800, 'end', "Head 31°", 'head', G.lines.head[4])}${label(692, 1032, 'start', "Life 0.35W", 'life', G.lines.life[7])}</g></svg>`;
   $('#hero-fig').insertAdjacentHTML('beforeend', s);
 }
 
@@ -575,30 +574,14 @@ async function loadFile(file) {
     show('start'); const er = $('#start-err'); er.textContent = "Couldn't open the photo. Please try again with a JPG or PNG."; er.hidden = false;
   }
 }
-function makeSample() {
-  const c = document.createElement('canvas'); c.width = 900; c.height = 1200; const g = c.getContext('2d');
-  const bg = g.createLinearGradient(0, 0, 0, 1200); bg.addColorStop(0, '#c9ced2'); bg.addColorStop(1, '#8f979c'); g.fillStyle = bg; g.fillRect(0, 0, 900, 1200);
-  const sk = g.createRadialGradient(440, 760, 60, 440, 760, 560); sk.addColorStop(0, '#f2c9a9'); sk.addColorStop(0.7, '#e3a988'); sk.addColorStop(1, '#c98a6c');
-  g.fillStyle = sk;
-  const rr = (x, y, w, h, r, a = 0) => { g.save(); g.translate(x + w / 2, y + h / 2); g.rotate(a); g.beginPath(); g.roundRect(-w / 2, -h / 2, w, h, r); g.fill(); g.restore(); };
-  rr(238, 330, 82, 300, 41, -0.08); rr(338, 228, 92, 380, 46, -0.03); rr(446, 190, 96, 420, 48, 0.01); rr(552, 246, 92, 370, 46, 0.06);
-  g.beginPath(); g.roundRect(228, 520, 424, 500, [70, 70, 150, 120]); g.fill();
-  rr(300, 960, 300, 260, 40);
-  g.save(); g.translate(700, 640); g.rotate(0.62); g.beginPath(); g.ellipse(0, 0, 58, 170, 0, 0, Math.PI * 2); g.fill(); g.restore();
-  g.beginPath(); g.ellipse(585, 800, 100, 175, -0.15, 0, Math.PI * 2); g.fill();
-  g.globalCompositeOperation = 'source-atop';
-  const sh = g.createLinearGradient(228, 0, 760, 0); sh.addColorStop(0, 'rgba(90,40,20,.18)'); sh.addColorStop(0.5, 'rgba(255,255,255,0)'); sh.addColorStop(1, 'rgba(90,40,20,.12)'); g.fillStyle = sh; g.fillRect(0, 0, 900, 1200);
-  const crease = (w, a, f) => { g.lineWidth = w; g.strokeStyle = `rgba(110,50,35,${a})`; g.lineCap = 'round'; g.filter = 'blur(1.4px)'; g.beginPath(); f(); g.stroke(); g.filter = 'none'; };
-  for (let i = 0; i < 60; i++) { const x = 260 + Math.random() * 360, y = 560 + Math.random() * 420, a = Math.random() * Math.PI; crease(1.6, 0.13, () => { g.moveTo(x, y); g.quadraticCurveTo(x + Math.cos(a) * 20 + 8, y + Math.sin(a) * 20, x + Math.cos(a) * 42, y + Math.sin(a) * 42); }); }
-  crease(6, 0.6, () => { g.moveTo(232, 650); g.bezierCurveTo(330, 615, 450, 610, 545, 548); });
-  crease(5.5, 0.58, () => { g.moveTo(646, 668); g.bezierCurveTo(540, 690, 420, 735, 330, 800); });
-  crease(6, 0.6, () => { g.moveTo(643, 676); g.bezierCurveTo(520, 735, 505, 900, 560, 1010); });
-  crease(3.8, 0.36, () => { g.moveTo(452, 1000); g.bezierCurveTo(448, 860, 452, 720, 468, 600); });
-  for (const [x, y] of [[279, 470], [384, 400], [493, 380], [598, 420], [279, 395], [384, 315], [493, 290], [598, 330]]) crease(2.5, 0.3, () => { g.moveTo(x - 28, y); g.lineTo(x + 28, y + 2); });
-  g.globalCompositeOperation = 'source-over';
-  const im = g.getImageData(0, 0, 900, 1200), dd = im.data;
-  for (let i = 0; i < dd.length; i += 4) { const n = (Math.random() - 0.5) * 12; dd[i] += n; dd[i + 1] += n; dd[i + 2] += n; }
-  g.putImageData(im, 0, 0);
+async function makeSample() {
+  const im = palmImg(); await im.decode();
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 1280; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, 1280); bg.addColorStop(0, '#c9ced2'); bg.addColorStop(1, '#9aa2a7'); g.fillStyle = bg; g.fillRect(0, 0, 1024, 1280);
+  const dy = 1280 - HERO.h; g.drawImage(im, 0, dy, HERO.w, HERO.h);
+  // the example palm is known, so start from its exact position instead of the guess
+  const P = (x, y) => [x / 1024, (y + dy) / 1024], o = P(680, 470), e = P(252, 560), b = P(480, 990);
+  c.palm = {frame:{O:o, U:[e[0] - o[0], e[1] - o[1]], V:[b[0] - (o[0] + e[0]) / 2, b[1] - (o[1] + e[1]) / 2]}, geo:{palmRatio:1.09, fingerRatio:0.86}};
   return c;
 }
 
@@ -617,6 +600,7 @@ async function startDetect(photo) {
   S.photo = photo; S.report = null; S.sel = null; S.undo = []; S.lines = {};
   const res = await runBusy("Finding your palm", ["Color space conversion", "Hand segmentation", "Palm position estimate"], st => detect(photo, S.hand, st, {frameOnly:true}));
   if (!res) return startErr("Couldn't analyze the photo. Please try a different one.");
+  if (photo.palm) Object.assign(res, photo.palm);
   S.frame = res.frame; S.geo = res.geo; S.autoGeo = res.geo; S.method = res.method; S.conf = res.conf; S.shape = null;
   enterFrameMode();
 }
@@ -977,7 +961,7 @@ function renderReport(data) {
   const head = E.tags.length ? E.tags : ["Measured"];
   const M = matchMovie(E, F);
   const fig = data.img ? `<figure class="specimen"><img src="${data.img}" alt="Palm lines marked on the palm photo"><figcaption>${lineCount} lines measured · your photo never leaves this device.</figcaption></figure>`
-    : `<figure class="specimen" style="color:var(--ink)">${schematic(data.uv, {r:data.g.r, mirror:data.h === 'R', label:"Shared palm line diagram"})}<figcaption>Shared links contain only line coordinates, no photo.</figcaption></figure>`;
+    : `<figure class="specimen" style="color:var(--ink)">${schematic(data.uv, {mirror:data.h === 'R', label:"Shared palm line diagram"})}<figcaption>Shared links contain only line coordinates, no photo, so the lines are drawn on an example hand.</figcaption></figure>`;
   const areaHTML = AREAS.map(A => {
     const a = E.areas[A.id];
     const pers = Object.keys(PERIODS).filter(p => a.byP[p]).map(p => `<div class="per"><b>${PERIODS[p]}</b><div class="st">${a.byP[p].map(it => `<p class="s ${it.r.t === 'p' ? 'pos' : it.r.t === 'c' ? 'cau' : 'neu'}"><i>${it.r.t === 'p' ? '+' : it.r.t === 'c' ? '!' : '·'}</i><span>${esc(it.text)}${it.r.adv ? `<span class="adv">${esc(it.r.adv)}</span>` : ''}<span class="why">Basis ${it.r.id}: ${esc(it.why)}</span></span></p>`).join('')}</div></div>`).join('');
@@ -1060,9 +1044,12 @@ async function movieCard(data, M, withPhoto) {
     const sc = Math.min(fw / im.width, fh / im.height), iw = im.width * sc, ih = im.height * sc;
     g.save(); g.beginPath(); g.roundRect(L, fy, iw, ih, 24); g.clip(); g.drawImage(im, L, fy, iw, ih); g.restore();
   } else {
-    const svg = schematic(data.uv, {r:data.g.r, mirror:data.h === 'R'}).replace(/currentColor/g, '#e6e6e2');
+    const right = data.h === 'R', svg = schematic(data.uv, {mirror:right, noPalm:true}).replace(/currentColor/g, '#e6e6e2');
     const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); try { await im.decode(); } catch (e) {}
-    const sc = Math.min(fw / (im.width || 360), fh / (im.height || 430)); g.drawImage(im, L - 30, fy, (im.width || 360) * sc, (im.height || 430) * sc);
+    const ih = fh, iw = ih * HERO.w / HERO.h;
+    g.save(); g.beginPath(); g.rect(L - 10, fy, iw, ih); g.clip();
+    try { await palmImg().decode(); g.save(); g.globalAlpha = 0.6; g.translate(L - 10 + (right ? 0 : iw), fy); g.scale(right ? 1 : -1, 1); g.drawImage(palmImg(), 0, 0, iw, ih); g.restore(); } catch (e) {}
+    g.drawImage(im, L - 10, fy, iw, ih); g.restore();
   }
   // area bars to the right of the figure
   const bx = L + fw + 50, bwid = W - L - bx; let by = fy + 30;
@@ -1241,19 +1228,15 @@ $('#brand').onclick = e => { e.preventDefault(); restart(); };
 
 
 /* ---------- capture guide & live camera ---------- */
+const palmFigure = (flip, extra = '') => `<svg viewBox="110 40 850 1110" xmlns="http://www.w3.org/2000/svg">${palmTag(flip)}${extra}</svg>`;
 function frameDiagram() {
-  const m = S.hand === 'L', X = x => m ? 300 - x : x;
-  const dots = [[226, 200], [74, 196], [150, 332]].map(([x, y]) => `<circle cx="${X(x)}" cy="${y}" r="13" fill="#ffe600" stroke="#111" stroke-width="4"/>`).join('');
-  return handOutline(m, {stroke:3, fill:0.18}).replace('</svg>', `<line x1="${X(74)}" y1="196" x2="${X(226)}" y2="200" stroke="#ffe600" stroke-width="4" stroke-dasharray="8 6"/>${dots}</svg>`);
+  const m = S.hand === 'L', X = x => m ? HERO.w - x : x, a = [672, 500], b = [252, 560], c = [500, 990];
+  const dots = [a, b, c].map(([x, y]) => `<circle cx="${X(x)}" cy="${y}" r="44" fill="#ffe600" stroke="#111" stroke-width="13"/>`).join('');
+  return palmFigure(m, `<path d="M${X(a[0])} ${a[1]}L${X(b[0])} ${b[1]}" stroke="#ffe600" stroke-width="14" stroke-dasharray="28 20"/>${dots}`);
 }
-function handOutline(mirror, opts = {}) {
-  const cap = (x, y, a, len, w) => `<rect x="${-w / 2}" y="${-len}" width="${w}" height="${len + 24}" rx="${w / 2}" transform="translate(${x} ${y}) rotate(${a})"/>`;
-  const shapes = `<rect x="68" y="168" width="164" height="166" rx="52"/><rect x="104" y="300" width="92" height="80" rx="12"/>` +
-    cap(84, 200, -38, 112, 34) + cap(122, 180, -15, 146, 38) + cap(166, 172, 5, 158, 40) + cap(210, 186, 25, 136, 38) + cap(226, 280, 60, 104, 46);
-  const id = 'ho' + Math.random().toString(36).slice(2, 7), col = opts.color || 'currentColor';
-  return `<svg viewBox="-40 0 380 390" xmlns="http://www.w3.org/2000/svg"><defs><filter id="${id}" x="-5%" y="-5%" width="110%" height="110%"><feMorphology in="SourceAlpha" operator="dilate" radius="${opts.stroke || 2.5}" result="d"/><feComposite in="d" in2="SourceAlpha" operator="out" result="o"/><feFlood flood-color="${col}"/><feComposite in2="o" operator="in"/></filter></defs>` +
-    `<g transform="${mirror ? 'translate(300 0) scale(-1 1)' : ''}"><g fill="${col}" opacity="${opts.fill ?? 0.12}">${shapes}</g><g filter="url(#${id})" fill="#000"${opts.dash ? ' stroke-dasharray="6 6"' : ''}>${shapes}</g></g></svg>`;
-}
+// outline of the same hand, for the live camera
+const PALM_PATH = 'M479 60L465 65L456 73L447 96L446 228L439 319L443 435L441 490L435 494L431 492L427 475L415 365L397 253L394 153L387 134L377 124L364 119L353 119L338 125L324 143L320 162L319 217L325 371L345 519L344 542L335 552L328 549L300 454L280 402L254 291L246 277L232 267L219 266L209 270L197 285L194 297L197 356L220 468L248 581L252 610L253 683L273 806L294 877L334 955L356 1018L363 1076L363 1149L651 1149L646 1093L646 1037L658 985L673 961L712 919L798 789L829 703L853 658L868 637L897 569L927 530L930 517L926 509L916 501L892 497L873 502L844 518L805 555L795 570L786 593L736 667L716 676L707 671L677 592L665 515L672 337L666 260L667 203L658 149L643 128L629 122L609 126L595 143L587 202L586 287L565 471L560 487L541 484L536 462L535 308L527 210L528 160L524 96L518 80L509 69L494 61Z';
+const handOutline = flip => `<svg viewBox="110 40 850 1100" xmlns="http://www.w3.org/2000/svg"><path d="${PALM_PATH}"${flip ? ` transform="translate(${HERO.w} 0) scale(-1 1)"` : ''} fill="#ffe600" fill-opacity=".06" stroke="#ffe600" stroke-width="9" stroke-linejoin="round"/></svg>`;
 const GUIDE = [
   ["Spread your fingers as wide as you can", "Gaps between the fingers help find the palm edges accurately."],
   ["Fit everything down to the wrist crease", "It's best when your hand fills about two-thirds of the screen."],
@@ -1263,7 +1246,7 @@ const GUIDE = [
 ];
 const liveCam = () => !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.isSecureContext && window.self === window.top);
 function renderGuide() {
-  $('#guide-fig').innerHTML = handOutline(S.hand === 'L', {stroke:2});
+  $('#guide-fig').innerHTML = palmFigure(S.hand === 'L');
   $('#guide-list').innerHTML = GUIDE.map(([b, t]) => `<li><span><b>${b}</b><span>${t}</span></span></li>`).join('');
   $('#guide-acts').innerHTML = (liveCam() ? `<button type="button" class="btn primary" id="b-live">Start camera</button>` : `<label class="btn primary" for="f-cam" id="b-native">Start camera</label>`) + `<button type="button" class="btn" id="b-guide-close">Close</button>`;
   $('#b-guide-close').onclick = () => { $('#guide').hidden = true; };
@@ -1274,7 +1257,7 @@ $('#tip-list').innerHTML = GUIDE.slice(0, 3).map(([b, t]) => `<li><b>${b}</b><sp
 $('#b-cam').onclick = () => { renderGuide(); $('#guide').hidden = false; };
 let camStream = null;
 async function openCam() {
-  $('#cam-ov').innerHTML = handOutline(S.hand === 'L', {color:'#ffe600', fill:0.06, stroke:3});
+  $('#cam-ov').innerHTML = handOutline(S.hand === 'L');
   $('#cam').hidden = false;
   try {
     camStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}, width:{ideal:1920}, height:{ideal:1440}}, audio:false});
@@ -1299,7 +1282,7 @@ $('#f-pick').addEventListener('change', () => { if (!$('#cam').hidden) closeCam(
 /* ---------- start screen wiring ---------- */
 for (const b of document.querySelectorAll('#hand-seg button')) b.onclick = () => { S.hand = b.dataset.v; for (const x of document.querySelectorAll('#hand-seg button')) x.setAttribute('aria-checked', x === b); };
 for (const id of ['#f-cam', '#f-pick']) $(id).addEventListener('change', e => { const f = e.target.files && e.target.files[0]; if (f) loadFile(f); });
-$('#b-sample').onclick = () => { S.hand = 'R'; for (const x of document.querySelectorAll('#hand-seg button')) x.setAttribute('aria-checked', x.dataset.v === 'R'); startDetect(makeSample()); };
+$('#b-sample').onclick = async () => { S.hand = 'R'; for (const x of document.querySelectorAll('#hand-seg button')) x.setAttribute('aria-checked', x.dataset.v === 'R'); try { startDetect(await makeSample()); } catch (e) { startErr("Couldn't analyze the photo. Please try a different one."); } };
 drawHero();
 
 /* shared result link */
